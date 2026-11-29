@@ -1,8 +1,1 @@
-{
-  "users": [
-    { "username": "malek",        "password": "202250", "display": "مالك" },
-    { "username": "AbuAlhasan",   "password": "815604", "display": "أبو الحسن" },
-    { "username": "AmeerAlbatal", "password": "437092", "display": "أمير البطال" }
-  ],
-  "employees": []
-}
+{"users":[{"username":"malek","password":"202250","display":"مالك"},{"username":"AbuAlhasan","password":"815604","display":"أبو الحسن"},{"username":"AmeerAlbatal","password":"437092","display":"أمير البطال"}],"employees":[{"id":"mx2bme54vun4gs","name":"تمام باهرلي (ابو حسن) مدير المطعم","salary":4500,"sponsor":"kafeel","dues":[]}]}
