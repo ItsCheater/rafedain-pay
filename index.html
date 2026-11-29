@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#f7f6f3" />
+<title>مشويات الرافدين — الرواتب</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- JS error overlay -->
+<div id="jsError">
+  <h2>⚠️ خطأ في التطبيق / App Error</h2>
+  <pre id="jsErrorText"></pre>
+  <button onclick="document.getElementById('jsError').style.display='none'">إخفاء</button>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="brand">
+      <div class="mark">م</div>
+      <div class="brand-text"><b>مشويات الرافدين</b><span>نظام الرواتب</span></div>
+    </div>
+    <div class="field"><label>اسم المستخدم</label><input id="loginUser" autocomplete="username" /></div>
+    <div class="field"><label>كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password" /></div>
+    <button class="btn primary block" id="loginBtn">دخول</button>
+    <div class="login-err" id="loginError"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div class="header-brand"><div class="mark">م</div><b>مشويات الرافدين — الرواتب</b></div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <div class="header-user">مرحباً، <b id="hdrUserName">—</b></div>
+        <button class="btn ghost sm" id="reportBtn">كشف حساب</button>
+        <button class="btn ghost sm" id="logoutBtn">خروج</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="stats">
+      <div class="stat"><div class="label">الموظفون</div><div class="value" id="statEmps">0</div></div>
+      <div class="stat due"><div class="label">المستحق</div>
+        <div class="value"><span id="statDue">0</span><span class="unit">ر.س</span></div></div>
+      <div class="stat paid"><div class="label">المدفوع</div>
+        <div class="value"><span id="statPaid">0</span><span class="unit">ر.س</span></div></div>
+      <div class="stat adv"><div class="label">السلف</div>
+        <div class="value"><span id="statAdv">0</span><span class="unit">ر.س</span></div></div>
+    </div>
+    <div class="toolbar">
+      <div class="search"><input id="searchInput" placeholder="ابحث باسم الموظف…" /></div>
+      <select id="filterSelect">
+        <option value="all">الكل</option>
+        <option value="due">عليه مستحق</option>
+        <option value="cleared">مسدد بالكامل</option>
+        <option value="adv">عليه سلف</option>
+        <option value="partial">دفع جزئي</option>
+      </select>
+      <button class="btn primary" id="addEmpBtn">+ موظف</button>
+    </div>
+    <div id="employeeList" class="emp-list"></div>
+  </main>
+</div>
+
+<!-- Add / edit employee -->
+<div class="overlay hidden" id="addEmpModal">
+  <div class="modal">
+    <div class="modal-head"><h2 id="empModalTitle">موظف جديد</h2>
+      <button class="modal-close" data-close="addEmpModal">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label>الاسم</label><input id="newEmpName" placeholder="مثال: محمد علي" /></div>
+      <div class="field"><label>الراتب الشهري</label>
+        <input id="newEmpSalary" type="number" min="0" placeholder="3000" /></div>
+      <div class="field"><label>نوع الموظف</label>
+        <select id="newEmpSponsor">
+          <option value="kafeel">مكفول</option>
+          <option value="non">غير مكفول</option>
+        </select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="addEmpModal">إلغاء</button>
+      <button class="btn primary" id="saveEmpBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add due -->
+<div class="overlay hidden" id="addDueModal">
+  <div class="modal">
+    <div class="modal-head"><h2>إضافة مستحق شهري</h2>
+      <button class="modal-close" data-close="addDueModal">×</button></div>
+    <div class="modal-body">
+      <div class="input-row" style="margin-bottom:14px">
+        <div class="field"><label>الشهر</label><select id="dueMonth"></select></div>
+        <div class="field"><label>السنة</label><input id="dueYear" type="number" /></div>
+      </div>
+      <div class="field"><label>مبلغ الراتب</label><input id="dueAmount" type="number" min="0" /></div>
+      <div class="field"><label>سلفة مخصومة (اختياري)</label>
+        <input id="dueAdvance" type="number" min="0" placeholder="0" /></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="addDueModal">إلغاء</button>
+      <button class="btn primary" id="saveDueBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pay -->
+<div class="overlay hidden" id="payModal">
+  <div class="modal">
+    <div class="modal-head"><h2>تسجيل دفع</h2>
+      <button class="modal-close" data-close="payModal">×</button></div>
+    <div class="modal-body">
+      <div class="summary-bar" id="paySummary"></div>
+      <div class="field"><label>المبلغ المدفوع</label><input id="payAmount" type="number" min="1" /></div>
+      <div class="field"><label>تاريخ الدفع</label><input id="payDate" type="date" /></div>
+      <div class="field">
+        <label>طريقة الدفع</label>
+        <div class="method-radio" id="payMethodGrp">
+          <label class="checked"><input type="radio" name="payMethod" value="cash" checked /><span>💵 نقدي</span></label>
+          <label><input type="radio" name="payMethod" value="bank" /><span>🏦 تحويل بنكي</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+        <label class="file-drop" id="payDrop">
+          <input id="payProof" type="file" accept="image/*" />
+          <div class="ft" id="payDropT">اختر صورة</div>
+          <div class="fs">مطلوبة</div>
+          <img id="proofPreview" class="preview-img hidden" />
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="payModal">إلغاء</button>
+      <button class="btn accent" id="confirmPayBtn">تأكيد الدفع</button>
+    </div>
+  </div>
+</div>
+
+<!-- Advance -->
+<div class="overlay hidden" id="advanceModal">
+  <div class="modal">
+    <div class="modal-head"><h2>إضافة سلفة</h2>
+      <button class="modal-close" data-close="advanceModal">×</button></div>
+    <div class="modal-body">
+      <div class="warn-box hidden" id="advNoMonthBox"><span>⚠️</span><span>لا يوجد راتب شهري مسجّل. أضف شهراً أولاً.</span></div>
+      <div id="advForm">
+        <div class="field"><label>الشهر</label><select id="advMonth"></select></div>
+        <div class="adv-preview" id="advPreviewBox">
+          <span class="k">الراتب</span><span class="v" id="pvSalaryV">0</span>
+          <span class="k">السلف</span><span class="v" id="pvCurrentAdvV">0</span>
+          <span class="k">المدفوع</span><span class="v" id="pvPaidV">0</span>
+          <span class="k">خصومات</span><span class="v" id="pvRebateV">0</span>
+          <span class="k">المتبقي</span><span class="v rem" id="pvRemV">0</span>
+          <div class="row-after"><span>بعد السلفة</span><span class="after-txt" id="pvAfterV">0</span></div>
+          <div class="err-msg hidden" id="pvErr"></div>
+        </div>
+        <div class="input-row">
+          <div class="field"><label>المبلغ</label><input id="advAmount" type="number" min="1" /></div>
+          <div class="field"><label>التاريخ</label><input id="advDate" type="date" /></div>
+        </div>
+        <div class="field">
+          <label>طريقة الدفع</label>
+          <div class="method-radio" id="advMethodGrp">
+            <label class="checked"><input type="radio" name="advMethod" value="cash" checked /><span>💵 نقدي</span></label>
+            <label><input type="radio" name="advMethod" value="bank" /><span>🏦 تحويل بنكي</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+          <label class="file-drop" id="advDrop">
+            <input id="advProof" type="file" accept="image/*" />
+            <div class="ft" id="advDropT">اختر صورة</div>
+            <div class="fs">مطلوبة</div>
+            <img id="advPreview" class="preview-img hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="advanceModal">إلغاء</button>
+      <button class="btn primary" id="confirmAdvBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="overlay hidden" id="deleteModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><h2 id="delTitle">تأكيد الحذف</h2>
+      <button class="modal-close" data-close="deleteModal">×</button></div>
+    <div class="modal-body">
+      <div class="danger-box">
+        <span class="ic">⚠️</span>
+        <div>
+          <div id="delHeadline">هل أنت متأكد؟</div>
+          <div class="detail" id="delDetail"></div>
+          <div style="margin-top:10px;font-size:12px;color:var(--ink-2)">لا يمكن التراجع.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="delCancelBtn">إلغاء</button>
+      <button class="btn danger" id="delConfirmBtn" disabled>تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Proof viewer -->
+<div class="overlay hidden" id="proofModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-head"><h2>إثبات العملية</h2>
+      <button class="modal-close" data-close="proofModal">×</button></div>
+    <div class="modal-body" style="text-align:center">
+      <img id="proofViewImg" class="preview-img" style="margin:0 auto" />
+      <div id="proofMeta" style="margin-top:12px;font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;gap:4px;align-items:center"></div>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close="proofModal">إغلاق</button></div>
+  </div>
+</div>
+
+<!-- Fingerprint -->
+<div class="overlay hidden" id="fpModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2 id="fpTitle">تقرير البصمة</h2>
+      <button class="modal-close" data-close="fpModal">×</button></div>
+    <div class="modal-body">
+      <div class="summary-bar" id="fpSummary"></div>
+      <div id="fpCalWrap"></div>
+      <div class="fp-legend">
+        <span><span class="dot g"></span> حاضر</span>
+        <span><span class="dot r"></span> مخالفة / خصم</span>
+      </div>
+      <div id="fpDayPanel" class="hidden" style="margin-top:16px">
+        <div class="day-detail" id="fpDayDetail"></div>
+        <div class="input-row" style="margin-bottom:10px">
+          <div class="field"><label>مبلغ الخصم (ر.س) <span style="color:var(--red)">*</span></label>
+            <input id="fpRebateAmt" type="number" min="1" placeholder="0" /></div>
+          <div class="field"><label>نوع المخالفة</label>
+            <select id="fpKind">
+              <option value="checkin">تأخير بصمة دخول</option>
+              <option value="checkout">تأخير بصمة خروج</option>
+              <option value="absent">غياب</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+          <label class="file-drop" id="fpProofDrop">
+            <input id="fpProof" type="file" accept="image/*" />
+            <div class="ft" id="fpProofT">اختر صورة</div>
+            <div class="fs">مطلوبة</div>
+            <img id="fpProofPreview" class="preview-img hidden" />
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn primary sm" id="fpSaveViolation">حفظ المخالفة</button>
+          <button class="btn danger sm" id="fpRemoveViolation">حذف المخالفة</button>
+          <button class="btn ghost sm" id="fpCloseDay">إغلاق</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close="fpModal">إغلاق</button></div>
+  </div>
+</div>
+
+<!-- Report -->
+<div class="overlay hidden" id="reportModal">
+  <div class="modal wide">
+    <div class="modal-head"><h2>كشف حساب الموظف</h2>
+      <button class="modal-close" data-close="reportModal">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label>اختر الموظف</label><select id="reportEmpSelect"></select></div>
+      <div id="reportContent"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="reportModal">إغلاق</button>
+      <button class="btn primary" onclick="window.print()">طباعة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts — loaded in dependency order -->
+<script src="js/utils.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/employees.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/attendance.js"></script>
+<script src="js/report.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
