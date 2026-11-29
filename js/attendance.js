@@ -1,6 +1,4 @@
-/* attendance.js — fingerprint/attendance calendar per employee.
- * Depends on: Utils, I18n, Storage, Calc, Employees (for render).
- * Exposes: Attendance.wire(), Attendance.open(empId). */
+/* attendance.js — fingerprint/attendance calendar per employee. */
 (function(global){
   'use strict';
 
@@ -8,11 +6,9 @@
   var I = global.I18n;
   var S = global.Storage;
 
-  /* ---------- state ---------- */
-  var fpCtx = null; // {empId, dueId, month, year, editing, selectedDay}
+  var fpCtx = null;
   var fpProofData = null;
 
-  /* ---------- open the fingerprint modal ---------- */
   function open(empId){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === empId; });
@@ -28,12 +24,8 @@
     var due = sorted[0];
 
     fpCtx = {
-      empId: empId,
-      dueId: due.id,
-      month: due.month,
-      year: due.year,
-      editing: false,
-      selectedDay: null
+      empId: empId, dueId: due.id, month: due.month, year: due.year,
+      editing: false, selectedDay: null
     };
 
     U.$('fpTitle').textContent = 'تقرير البصمة — ' + emp.name + ' — ' +
@@ -43,7 +35,6 @@
     U.openModal('fpModal');
   }
 
-  /* ---------- draw the calendar ---------- */
   function renderCalendar(){
     if(!fpCtx) return;
     var DB = S.getDB();
@@ -71,7 +62,6 @@
     for(var dw=0; dw<I.dows.length; dw++){
       html += '<div class="cal-dow">' + U.esc(I.dows[dw]) + '</div>';
     }
-
     var firstDow = new Date(due.year, due.month-1, 1).getDay();
     for(var b=0; b<firstDow; b++){ html += '<div class="cal-cell blank"></div>'; }
 
@@ -82,29 +72,22 @@
       var clickable = fpCtx.editing ? ' clickable' : '';
       html += '<div class="cal-cell ' + cls + clickable + '" data-fp-day="' + day + '">' +
         '<span class="daynum">' + day + '</span>' +
-        (cls === 'late'
-          ? '<span class="tag">خصم ' + tag + '</span>'
-          : '<span class="tag">' + tag + '</span>') +
+        (cls === 'late' ? '<span class="tag">خصم ' + tag + '</span>'
+                        : '<span class="tag">' + tag + '</span>') +
         '</div>';
     }
     html += '</div>';
-
     html += '<div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">' +
       (fpCtx.editing
         ? '<button class="btn sm primary" id="fpDoneEdit">تم التعديل</button>'
         : '<button class="btn sm primary" id="fpStartEdit">تعديل الأيام</button>') +
       '</div>';
-
     U.$('fpCalWrap').innerHTML = html;
 
     var startBtn = U.$('fpStartEdit');
-    if(startBtn) startBtn.addEventListener('click', function(){
-      fpCtx.editing = true; renderCalendar();
-    });
+    if(startBtn) startBtn.addEventListener('click', function(){ fpCtx.editing = true; renderCalendar(); });
     var doneBtn = U.$('fpDoneEdit');
-    if(doneBtn) doneBtn.addEventListener('click', function(){
-      fpCtx.editing = false; renderCalendar();
-    });
+    if(doneBtn) doneBtn.addEventListener('click', function(){ fpCtx.editing = false; renderCalendar(); });
 
     U.$('fpCalWrap').querySelectorAll('[data-fp-day]').forEach(function(cell){
       cell.addEventListener('click', function(){
@@ -114,7 +97,6 @@
     });
   }
 
-  /* ---------- day detail panel ---------- */
   function openDayPanel(day){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
@@ -123,7 +105,10 @@
     var v = att[day];
 
     fpCtx.selectedDay = day;
-    fpProofData = v ? v.proof : null;
+    // proofId -> URL, legacy base64 -> keep as-is
+    if(v && v.proofId) fpProofData = S.proofUrl(v.proofId);
+    else if(v && v.proof) fpProofData = v.proof;
+    else fpProofData = null;
 
     var info = v
       ? '<div class="row"><span class="k">النوع:</span><b>' +
@@ -167,7 +152,7 @@
     r.readAsDataURL(f);
   }
 
-  function saveViolation(){
+  async function saveViolation(){
     if(!fpCtx || !fpCtx.selectedDay) return;
     var amt = Number(U.$('fpRebateAmt').value);
     if(!(amt>0)){ U.toast('أدخل مبلغ الخصم', true); return; }
@@ -177,10 +162,27 @@
     var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
     var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
     due.attendance = due.attendance || {};
+
+    var proofId;
+    if(fpProofData.indexOf('http') === 0){
+      // existing already-uploaded image — extract the id from the URL
+      var parts = fpProofData.split('/api/proof/');
+      proofId = parts[1] || null;
+      if(!proofId){ U.toast('خطأ في الإثبات', true); return; }
+    } else {
+      try {
+        proofId = await S.uploadProof(fpProofData);
+      } catch(err) {
+        U.toast('فشل رفع صورة الإثبات', true);
+        console.error(err);
+        return;
+      }
+    }
+
     due.attendance[fpCtx.selectedDay] = {
       kind: U.$('fpKind').value,
       rebate: amt,
-      proof: fpProofData,
+      proofId: proofId,
       recordedBy: DB.currentUser,
       recordedAt: U.today()
     };
@@ -206,7 +208,6 @@
     U.toast('تم حذف المخالفة');
   }
 
-  /* ---------- wire ---------- */
   function wire(){
     U.$('fpProof').addEventListener('change', onFpProofChange);
     U.$('fpSaveViolation').addEventListener('click', saveViolation);
@@ -216,9 +217,6 @@
     });
   }
 
-  global.Attendance = {
-    wire: wire,
-    open: open
-  };
+  global.Attendance = { wire: wire, open: open };
 
 })(window);

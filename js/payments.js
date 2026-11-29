@@ -1,14 +1,11 @@
 /* payments.js — pay, advance, proof viewer, 10s delete confirm.
- * Depends on: Utils, Storage, Calc (from employees.js), Employees (for render).
- * Exposes: Payments.wire(), Payments.openPay(), Payments.openAdvance(),
- *          Payments.viewPayProof(), Payments.viewAdvProof(), Payments.requestDelete(). */
+ * Depends on: Utils, Storage, Calc, Employees. */
 (function(global){
   'use strict';
 
   var U = global.Utils;
   var S = global.Storage;
 
-  /* ---------- modal state ---------- */
   var payCtx = null;
   var payProofData = null;
 
@@ -18,7 +15,6 @@
   var delCtx = null;
   var delTimer = null;
 
-  /* ---------- method radio helpers ---------- */
   function resetMethod(grpId, val){
     var grp = U.$(grpId);
     grp.querySelectorAll('label').forEach(function(l){
@@ -40,9 +36,7 @@
     });
   }
 
-  /* ============================================================
-   * PAY
-   * ============================================================ */
+  /* ---------- PAY ---------- */
   function openPay(dataStr){
     var parts = dataStr.split('|');
     var empId = parts[0], dueId = parts[1];
@@ -93,7 +87,7 @@
     r.readAsDataURL(f);
   }
 
-  function confirmPay(){
+  async function confirmPay(){
     if(!payProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
     var amount = Number(U.$('payAmount').value);
     var date = U.$('payDate').value;
@@ -110,10 +104,19 @@
       return;
     }
 
+    var proofId;
+    try {
+      proofId = await S.uploadProof(payProofData);
+    } catch(err) {
+      U.toast('فشل رفع صورة الإثبات — تحقق من الاتصال', true);
+      console.error(err);
+      return;
+    }
+
     due.paidAmount = (due.paidAmount||0) + amount;
     due.proofs = due.proofs || [];
     due.proofs.push({
-      id: U.uid(), data: payProofData, amount: amount, date: date,
+      id: U.uid(), proofId: proofId, amount: amount, date: date,
       method: method, recordedBy: DB.currentUser
     });
 
@@ -124,9 +127,7 @@
     U.toast('تم تسجيل الدفع');
   }
 
-  /* ============================================================
-   * ADVANCE
-   * ============================================================ */
+  /* ---------- ADVANCE ---------- */
   function openAdvance(empId){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === empId; });
@@ -222,7 +223,7 @@
     r.readAsDataURL(f);
   }
 
-  function confirmAdvance(){
+  async function confirmAdvance(){
     if(!advProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
     var amount = Number(U.$('advAmount').value);
     var date = U.$('advDate').value;
@@ -241,10 +242,19 @@
       return;
     }
 
+    var proofId;
+    try {
+      proofId = await S.uploadProof(advProofData);
+    } catch(err) {
+      U.toast('فشل رفع صورة الإثبات', true);
+      console.error(err);
+      return;
+    }
+
     due.advances = due.advances || [];
     due.advances.push({
       id: U.uid(), amount: amount, date: date, method: method,
-      proof: advProofData, recordedBy: DB.currentUser
+      proofId: proofId, recordedBy: DB.currentUser
     });
 
     advProofData = null;
@@ -254,9 +264,7 @@
     U.toast('تمت إضافة السلفة');
   }
 
-  /* ============================================================
-   * DELETE CONFIRM (10s countdown)
-   * ============================================================ */
+  /* ---------- DELETE CONFIRM ---------- */
   function requestDelete(kind, dataStr){
     var parts = dataStr.split('|');
     var empId = parts[0], dueId = parts[1], itemId = parts[2];
@@ -334,9 +342,7 @@
     U.toast('تم الحذف');
   }
 
-  /* ============================================================
-   * PROOF VIEWERS
-   * ============================================================ */
+  /* ---------- PROOF VIEWERS ---------- */
   function viewPayProof(dataStr){
     var parts = dataStr.split('|');
     var DB = S.getDB();
@@ -363,7 +369,10 @@
 
   function showProof(p, label){
     var img = U.$('proofViewImg');
-    var src = p.proof || p.data;
+    var src = null;
+    if(p.proofId) src = S.proofUrl(p.proofId);
+    else if(p.proof) src = p.proof;
+    else if(p.data) src = p.data;
     if(src){ img.src = src; img.style.display = 'block'; }
     else { img.removeAttribute('src'); img.style.display = 'none'; }
     U.$('proofMeta').innerHTML =
@@ -373,20 +382,14 @@
     U.openModal('proofModal');
   }
 
-  /* ============================================================
-   * WIRE
-   * ============================================================ */
   function wire(){
     wireMethodRadios();
-
     U.$('payProof').addEventListener('change', onPayProofChange);
     U.$('confirmPayBtn').addEventListener('click', confirmPay);
-
     U.$('advProof').addEventListener('change', onAdvProofChange);
     U.$('confirmAdvBtn').addEventListener('click', confirmAdvance);
     U.$('advMonth').addEventListener('change', updateAdvPreview);
     U.$('advAmount').addEventListener('input', updateAdvPreview);
-
     U.$('delCancelBtn').addEventListener('click', closeDelConfirm);
     U.$('delConfirmBtn').addEventListener('click', executeDelete);
   }

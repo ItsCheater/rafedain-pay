@@ -105,6 +105,8 @@
   });
 
   global.Storage = {
+    uploadProof: uploadProof,
+    proofUrl: proofUrl,
     init: init,
     getDB: getDB,
     setDB: setDB,
@@ -117,3 +119,25 @@
   };
 
 })(window);
+
+  // Upload a base64 image, return a short proofId.
+  // Then store that proofId in the DB instead of the raw base64.
+  async function uploadProof(base64DataUrl){
+    var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+    var res = await fetch(API_BASE + '/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
+    });
+    if(!res.ok){
+      var msg = '';
+      try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
+      throw new Error('Upload failed: ' + res.status + ' ' + msg);
+    }
+    return proofId;
+  }
+
+  // Build a URL that returns the base64 image for a given proofId
+  function proofUrl(proofId){
+    return API_BASE + '/api/proof/' + proofId;
+  }
