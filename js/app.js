@@ -59,32 +59,29 @@
   }
 
   /* ---------- boot ---------- */
-  function boot(){
+  async function boot(){
     installErrorCatcher();
     wireModalDismiss();
 
-    // Wire each module
+    // wire all modules first (they attach listeners, no data yet)
     global.Auth.wire();
     global.Employees.wire();
     global.Payments.wire();
     global.Attendance.wire();
     global.Report.wire();
 
-    // If a session already exists, skip the login screen
+    // NOW load data from the server
+    var ok = await global.Storage.init();
+    if(!ok){
+      // failed to load — leave login screen showing, error toast already shown
+      return;
+    }
+
+    // if a session was already saved in the DB, skip login
     var hadSession = global.Auth.autoLoginIfSessionExists();
     if(hadSession) render();
 
-    console.log('✓ App booted. Modules:', Object.keys({
-      Utils: !!global.Utils,
-      I18n: !!global.I18n,
-      Storage: !!global.Storage,
-      Calc: !!global.Calc,
-      Auth: !!global.Auth,
-      Employees: !!global.Employees,
-      Payments: !!global.Payments,
-      Attendance: !!global.Attendance,
-      Report: !!global.Report
-    }).join(', '));
+    console.log('✓ App booted from API. Employees:', global.Storage.getDB().employees.length);
   }
 
   // Wait for DOM to be ready (scripts at end of body, but be safe)
