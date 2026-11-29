@@ -9,14 +9,12 @@
 </head>
 <body>
 
-<!-- JS error overlay -->
 <div id="jsError">
   <h2>⚠️ خطأ في التطبيق / App Error</h2>
   <pre id="jsErrorText"></pre>
   <button onclick="document.getElementById('jsError').style.display='none'">إخفاء</button>
 </div>
 
-<!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="brand">
@@ -30,7 +28,6 @@
   </div>
 </div>
 
-<!-- APP -->
 <div id="app" class="hidden">
   <header>
     <div class="header-inner">
@@ -67,7 +64,6 @@
   </main>
 </div>
 
-<!-- Add / edit employee -->
 <div class="overlay hidden" id="addEmpModal">
   <div class="modal">
     <div class="modal-head"><h2 id="empModalTitle">موظف جديد</h2>
@@ -89,7 +85,6 @@
   </div>
 </div>
 
-<!-- Add due -->
 <div class="overlay hidden" id="addDueModal">
   <div class="modal">
     <div class="modal-head"><h2>إضافة مستحق شهري</h2>
@@ -110,7 +105,6 @@
   </div>
 </div>
 
-<!-- Pay -->
 <div class="overlay hidden" id="payModal">
   <div class="modal">
     <div class="modal-head"><h2>تسجيل دفع</h2>
@@ -143,7 +137,6 @@
   </div>
 </div>
 
-<!-- Advance -->
 <div class="overlay hidden" id="advanceModal">
   <div class="modal">
     <div class="modal-head"><h2>إضافة سلفة</h2>
@@ -190,7 +183,42 @@
   </div>
 </div>
 
-<!-- Delete confirm -->
+<!-- Meal deduction modal -->
+<div class="overlay hidden" id="mealModal">
+  <div class="modal">
+    <div class="modal-head"><h2>خصم وجبة</h2>
+      <button class="modal-close" data-close="mealModal">×</button></div>
+    <div class="modal-body">
+      <div class="summary-bar" id="mealSummary"></div>
+      <div class="field">
+        <label>المبلغ (ر.س)</label>
+        <input id="mealAmount" type="number" min="1" placeholder="0" />
+      </div>
+      <div class="field">
+        <label>التاريخ</label>
+        <input id="mealDate" type="date" />
+      </div>
+      <div class="field">
+        <label>ملاحظة (اختياري)</label>
+        <input id="mealNote" placeholder="مثال: غداء — عشاء" />
+      </div>
+      <div class="field">
+        <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+        <label class="file-drop" id="mealDrop">
+          <input id="mealProof" type="file" accept="image/*" />
+          <div class="ft" id="mealDropT">اختر صورة</div>
+          <div class="fs">مطلوبة</div>
+          <img id="mealPreview" class="preview-img hidden" />
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="mealModal">إلغاء</button>
+      <button class="btn accent" id="confirmMealBtn">حفظ الخصم</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="deleteModal">
   <div class="modal" style="max-width:420px">
     <div class="modal-head"><h2 id="delTitle">تأكيد الحذف</h2>
@@ -212,7 +240,6 @@
   </div>
 </div>
 
-<!-- Proof viewer -->
 <div class="overlay hidden" id="proofModal">
   <div class="modal" style="max-width:520px">
     <div class="modal-head"><h2>إثبات العملية</h2>
@@ -225,7 +252,6 @@
   </div>
 </div>
 
-<!-- Fingerprint -->
 <div class="overlay hidden" id="fpModal">
   <div class="modal wide">
     <div class="modal-head"><h2 id="fpTitle">تقرير البصمة</h2>
@@ -270,7 +296,6 @@
   </div>
 </div>
 
-<!-- Report -->
 <div class="overlay hidden" id="reportModal">
   <div class="modal wide">
     <div class="modal-head"><h2>كشف حساب الموظف</h2>
@@ -286,7 +311,6 @@
   </div>
 </div>
 
-<!-- Scripts — loaded in dependency order -->
 <script src="js/utils.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/storage.js"></script>
@@ -294,6 +318,7 @@
 <script src="js/employees.js"></script>
 <script src="js/payments.js"></script>
 <script src="js/attendance.js"></script>
+<script src="js/meals.js"></script>
 <script src="js/report.js"></script>
 <script src="js/app.js"></script>
 </body>

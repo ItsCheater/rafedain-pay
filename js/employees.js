@@ -1,6 +1,4 @@
-/* employees.js — employee list rendering + add/edit/delete + add-due.
- * Depends on: Utils, I18n, Storage.
- * Exposes: Employees.render(), Employees.openAddDue(), Employees.wire(). */
+/* employees.js — employee list rendering + add/edit/delete + add-due. */
 (function(global){
   'use strict';
 
@@ -10,7 +8,7 @@
 
   var MONTHS = I.months;
 
-  /* ---------- calc helpers (shared, so other files can reuse) ---------- */
+  /* ---------- calc helpers ---------- */
   function advSum(d){
     if(!d.advances) return 0;
     var s = 0;
@@ -26,8 +24,14 @@
     }
     return s;
   }
+  function mealSum(d){
+    if(!d.meals) return 0;
+    var s = 0;
+    for(var i=0;i<d.meals.length;i++) s += d.meals[i].amount;
+    return s;
+  }
   function dueRem(d){
-    return Math.max(0, d.amount - (d.paidAmount||0) - advSum(d) - rebateSum(d));
+    return Math.max(0, d.amount - (d.paidAmount||0) - advSum(d) - rebateSum(d) - mealSum(d));
   }
   function empTotals(emp){
     var dues=0, paid=0, adv=0, advCount=0, rebate=0, hasPartial=false;
@@ -38,7 +42,7 @@
       if(d.advances){
         for(var j=0;j<d.advances.length;j++){ adv += d.advances[j].amount; advCount++; }
       }
-      rebate += rebateSum(d);
+      rebate += rebateSum(d) + mealSum(d);
       var rem = dueRem(d);
       if((d.paidAmount||0) > 0 && rem > 0) hasPartial = true;
     }
@@ -49,19 +53,18 @@
     };
   }
 
-  // Export calc helpers so payments/attendance/report can use them
   global.Calc = {
     advSum: advSum,
     rebateSum: rebateSum,
+    mealSum: mealSum,
     dueRem: dueRem,
     empTotals: empTotals
   };
 
-  /* ---------- internal state for add/edit employee modal ---------- */
   var empEditId = null;
   var dueCtx = null;
 
-  /* ---------- render the whole list ---------- */
+  /* ---------- render ---------- */
   function render(){
     var DB = S.getDB();
     var search = (U.$('searchInput').value||'').toLowerCase().trim();
@@ -183,6 +186,22 @@
           rebateChips = '<div class="chips-row rebate-chips"><span class="chips-label">خصومات</span>' + rinner + '</div>';
         }
 
+        var meals = d.meals || [];
+        var mealChips = '';
+        if(meals.length){
+          var minner = '';
+          for(var mi2=0; mi2<meals.length; mi2++){
+            var m = meals[mi2];
+            minner += '<span class="rebate-chip">وجبة' +
+              (m.note ? ' (' + U.esc(m.note) + ')' : '') +
+              ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
+              ' <button data-view-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="عرض">👁</button>' +
+              ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
+              '</span> ';
+          }
+          mealChips = '<div class="chips-row rebate-chips"><span class="chips-label">وجبات</span>' + minner + '</div>';
+        }
+
         rowsHtml += '<div class="month-row">' +
           '<div class="mname">' + U.esc(MONTHS[d.month-1]) + ' <small>' + d.year + '</small>' +
             (fullyPaid ? '<span class="paid-tick">✓</span>' : '') + '</div>' +
@@ -191,11 +210,11 @@
           '<div class="rem ' + (rem===0?'zero':'') + '">' + U.fmt(rem) + ' ر.س</div>' +
           '<div class="acts">' +
             (rem > 0 ? '<button class="btn sm" data-pay="' + emp.id + '|' + d.id + '">تسجيل دفع</button>' : '') +
+            '<button class="btn sm ghost" data-add-meal="' + emp.id + '|' + d.id + '">خصم وجبة</button>' +
           '</div></div>' +
-          advChips + payChips + rebateChips;
+          advChips + payChips + rebateChips + mealChips;
       }
 
-      var fpTotalRebate = tt.totalRebate;
       var fpViolations = 0;
       for(var mi=0; mi<emp.dues.length; mi++){
         var dd = emp.dues[mi];
@@ -221,7 +240,7 @@
               '<span>الراتب: <b>' + U.fmt(emp.salary) + ' ر.س</b></span>' +
               '<span>المستحقات: <b>' + U.fmt(tt.totalDues) + ' ر.س</b></span>' +
               '<span>المدفوع: <b>' + U.fmt(tt.totalPaid) + ' ر.س</b></span>' +
-              (tt.totalRebate ? '<span>خصومات بصمة: <b style="color:var(--red)">' + U.fmt(tt.totalRebate) + ' ر.س</b></span>' : '') +
+              (tt.totalRebate ? '<span>خصومات: <b style="color:var(--red)">' + U.fmt(tt.totalRebate) + ' ر.س</b></span>' : '') +
             '</div>' +
           '</div>' +
           '<div class="emp-balance">' +
@@ -238,7 +257,7 @@
         '<div class="fp-wrap">' +
           '<div class="fp-info">👆 البصمة: ' +
             (fpViolations > 0
-              ? '<span class="fp-warn">' + fpViolations + ' مخالفة</span> · خصم: ' + U.fmt(fpTotalRebate) + ' ر.س'
+              ? '<span class="fp-warn">' + fpViolations + ' مخالفة</span>'
               : '<span style="color:var(--green);font-weight:700">لا مخالفات</span>') +
           '</div>' +
           '<button class="btn sm" data-fp="' + emp.id + '">تقرير البصمة</button>' +
@@ -328,19 +347,19 @@
     }
     var due = {
       id: U.uid(), month: month, year: year, amount: amount,
-      paidAmount: 0, proofs: [], advances: [], attendance: {}
+      paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
     };
     if(adv>0){
       due.advances.push({
         id: U.uid(), amount: adv, date: U.today(), method: 'cash',
-        proof: null, recordedBy: DB.currentUser
+        proofId: null, recordedBy: DB.currentUser
       });
     }
     emp.dues.push(due);
     S.persist(); U.closeModal('addDueModal'); render(); U.toast('تمت إضافة المستحق');
   }
 
-  /* ---------- delete employee (requires typing name) ---------- */
+  /* ---------- delete employee ---------- */
   function deleteEmployee(id){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === id; });
@@ -351,7 +370,7 @@
     S.persist(); render(); U.toast('تم حذف الموظف');
   }
 
-  /* ---------- event delegation on the employee list ---------- */
+  /* ---------- wire ---------- */
   function wire(){
     U.$('addEmpBtn').addEventListener('click', openAddEmployee);
     U.$('saveEmpBtn').addEventListener('click', saveEmployee);
@@ -367,8 +386,10 @@
       if(ds.addDue)   { openAddDue(ds.addDue); return; }
       if(ds.editEmp)  { openEditEmployee(ds.editEmp); return; }
       if(ds.delEmp)   { deleteEmployee(ds.delEmp); return; }
+      if(ds.addMeal)  { if(global.Meals) global.Meals.openAdd(ds.addMeal); return; }
+      if(ds.viewMeal) { if(global.Meals) global.Meals.viewProof(ds.viewMeal); return; }
+      if(ds.delMeal)  { if(global.Meals) global.Meals.requestDelete(ds.delMeal); return; }
 
-      // Delegate the rest to Payments / Attendance / Report modules
       if(ds.pay)      { if(global.Payments)  global.Payments.openPay(ds.pay); return; }
       if(ds.addAdv)   { if(global.Payments)  global.Payments.openAdvance(ds.addAdv); return; }
       if(ds.viewAdv)  { if(global.Payments)  global.Payments.viewAdvProof(ds.viewAdv); return; }

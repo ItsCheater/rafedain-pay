@@ -1,17 +1,13 @@
-/* app.js — boot file. Wires everything together.
- * Depends on: ALL previous modules.
- * Exposes: App.render() (used by Auth after login). */
+/* app.js — boot file. Wires everything together. */
 (function(global){
   'use strict';
 
   var U = global.Utils;
 
-  /* ---------- shared render entry point ---------- */
   function render(){
     if(global.Employees && global.Employees.render) global.Employees.render();
   }
 
-  /* ---------- global error trap (shows the red overlay) ---------- */
   function installErrorCatcher(){
     window.onerror = function(msg, url, line, col, err){
       var box = document.getElementById('jsError');
@@ -26,7 +22,6 @@
     };
   }
 
-  /* ---------- backdrop + Escape close for all modals ---------- */
   function wireModalDismiss(){
     document.querySelectorAll('[data-close]').forEach(function(btn){
       btn.addEventListener('click', function(){
@@ -58,33 +53,26 @@
     });
   }
 
-  /* ---------- boot ---------- */
   async function boot(){
     installErrorCatcher();
     wireModalDismiss();
 
-    // wire all modules first (they attach listeners, no data yet)
     global.Auth.wire();
     global.Employees.wire();
     global.Payments.wire();
     global.Attendance.wire();
+    if (global.Meals) global.Meals.wire();
     global.Report.wire();
 
-    // NOW load data from the server
     var ok = await global.Storage.init();
-    if(!ok){
-      // failed to load — leave login screen showing, error toast already shown
-      return;
-    }
+    if(!ok) return;
 
-    // if a session was already saved in the DB, skip login
     var hadSession = global.Auth.autoLoginIfSessionExists();
     if(hadSession) render();
 
     console.log('✓ App booted from API. Employees:', global.Storage.getDB().employees.length);
   }
 
-  // Wait for DOM to be ready (scripts at end of body, but be safe)
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', boot);
   } else {
