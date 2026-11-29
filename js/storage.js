@@ -42,19 +42,21 @@
   // ---- sync persist that queues writes (debounced) ----
   var pendingTimer = null;
   var pendingPromise = null;
-  function persist(){
-    // mark as dirty; flush soon
-    if(pendingTimer) clearTimeout(pendingTimer);
-    pendingPromise = new Promise(function(resolve, reject){
-      pendingTimer = setTimeout(function(){
-        saveToServer().then(resolve).catch(function(err){
-          console.error('persist failed:', err);
-          resolve(); // don't break the UI
-        });
-      }, 250);
-    });
-    return pendingPromise;
-  }
+function persist(){
+  if(pendingTimer) clearTimeout(pendingTimer);
+  pendingPromise = new Promise(function(resolve, reject){
+    pendingTimer = setTimeout(function(){
+      saveToServer().then(resolve).catch(function(err){
+        console.error('persist failed:', err);
+        if(global.Utils && global.Utils.toast){
+          global.Utils.toast('فشل حفظ البيانات — تحقق من الاتصال', true);
+        }
+        resolve();
+      });
+    }, 250);
+  });
+  return pendingPromise;
+}
 
   // ---- API-compatible getters (unchanged signature) ----
   function getDB(){ return DB; }
