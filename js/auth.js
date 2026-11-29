@@ -1,9 +1,17 @@
-/* auth.js — login and logout. Depends on: Utils, Storage. */
+/* auth.js — login and logout. Depends on: Utils, Storage.
+ * Session is per-device (localStorage). The DB no longer stores who is logged in. */
 (function(global){
   'use strict';
 
   var U = global.Utils;
   var S = global.Storage;
+
+  function showApp(){
+    U.$('hdrUserName').textContent = S.currentUserDisplay();
+    U.$('loginScreen').classList.add('hidden');
+    U.$('app').classList.remove('hidden');
+    if(global.App && global.App.render) global.App.render();
+  }
 
   function doLogin(){
     try{
@@ -21,13 +29,9 @@
         U.$('loginError').textContent = 'بيانات الدخول غير صحيحة';
         return;
       }
-      DB.currentUser = u;
-      S.persist();
-      U.$('hdrUserName').textContent = S.currentUserDisplay();
-      U.$('loginScreen').classList.add('hidden');
-      U.$('app').classList.remove('hidden');
-      // ask the app to render
-      if(global.App && global.App.render) global.App.render();
+      S.setSession(found.username);
+      U.$('loginError').textContent = '';
+      showApp();
     }catch(e){
       U.$('loginError').textContent = 'خطأ: ' + e.message;
       console.error(e);
@@ -35,9 +39,7 @@
   }
 
   function logout(){
-    var DB = S.getDB();
-    DB.currentUser = null;
-    S.persist();
+    S.setSession(null);
     U.$('app').classList.add('hidden');
     U.$('loginScreen').classList.remove('hidden');
     U.$('loginUser').value = '';
@@ -46,17 +48,10 @@
   }
 
   function autoLoginIfSessionExists(){
-    var DB = S.getDB();
-    if(!DB.currentUser) return false;
-    for(var i=0;i<DB.users.length;i++){
-      if(DB.users[i].username === DB.currentUser){
-        U.$('hdrUserName').textContent = S.currentUserDisplay();
-        U.$('loginScreen').classList.add('hidden');
-        U.$('app').classList.remove('hidden');
-        return true;
-      }
-    }
-    return false;
+    var u = S.currentUser();
+    if(!u) return false;
+    showApp();
+    return true;
   }
 
   function wire(){
