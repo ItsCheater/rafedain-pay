@@ -1,0 +1,21 @@
+{
+  "users": [
+    {
+      "username": "malek",
+      "password": "202250",
+      "display": "مالك"
+    },
+    {
+      "username": "AbuAlhasan",
+      "password": "815604",
+      "display": "أبو الحسن"
+    },
+    {
+      "username": "AmeerAlbatal",
+      "password": "437092",
+      "display": "أمير البطال"
+    }
+  ],
+  "employees": [],
+  "currentUser": null
+}
