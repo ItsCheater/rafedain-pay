@@ -1,17 +1,13 @@
-/* storage.js — talks to the Cloudflare Worker API instead of localStorage.
- * Depends on: Utils. Exposes: Storage.getDB/setDB/persist/currentUser/...
- * Session ("who is logged in") is stored per-device in localStorage, NOT in the DB. */
+/* storage.js — Cloudflare Worker API client. */
 (function(global){
   'use strict';
 
   var API_BASE = 'https://rafedain-api.malkyousaf29.workers.dev';
   var SESSION_KEY = 'rafedain_session_user';
 
-  // in-memory cache of the DB. Loaded once at boot, updated on every write.
   var DB = { users: [], employees: [] };
   var ready = false;
 
-  // ---- session (per-device) ----
   function getSessionUsername(){
     try { return localStorage.getItem(SESSION_KEY) || null; } catch(e){ return null; }
   }
@@ -22,24 +18,17 @@
     } catch(e){}
   }
 
-  // ---- core: load from server ----
   async function loadFromServer(){
-    var res = await fetch(API_BASE + '/api/read');
-    if(!res.ok){
-      throw new Error('API read failed: ' + res.status);
-    }
+    var res = await fetch(API_BASE + '/api/read', { cache: 'no-store' });
+    if(!res.ok) throw new Error('API read failed: ' + res.status);
     var data = await res.json();
-    if(!data || !Array.isArray(data.users)){
-      throw new Error('API returned invalid data');
-    }
+    if(!data || !Array.isArray(data.users)) throw new Error('API returned invalid data');
     DB = data;
-    // drop legacy shared currentUser from the DB if present
     if('currentUser' in DB) delete DB.currentUser;
     ready = true;
     return DB;
   }
 
-  // ---- core: save to server ----
   async function saveToServer(){
     var res = await fetch(API_BASE + '/api/write', {
       method: 'POST',
@@ -53,26 +42,58 @@
     }
   }
 
-  // ---- sync persist that queues writes (debounced) ----
+  /* ---------- persist with dedupe + awaitable promise ---------- */
   var pendingTimer = null;
+  var pendingResolvers = [];
   var pendingPromise = null;
+  var inFlight = false;
+
   function persist(){
-    if(pendingTimer) clearTimeout(pendingTimer);
-    pendingPromise = new Promise(function(resolve){
-      pendingTimer = setTimeout(function(){
-        saveToServer().then(resolve).catch(function(err){
-          console.error('persist failed:', err);
-          if(global.Utils && global.Utils.toast){
-            global.Utils.toast('فشل حفظ البيانات — تحقق من الاتصال', true);
-          }
-          resolve();
-        });
-      }, 250);
-    });
-    return pendingPromise;
+    if (pendingTimer) clearTimeout(pendingTimer);
+    if (!pendingPromise){
+      pendingPromise = new Promise(function(resolve){ pendingResolvers.push(resolve); });
+    } else {
+      pendingPromise = pendingPromise.then(function(){ return new Promise(function(resolve){
+        pendingResolvers.push(resolve);
+      }); });
+    }
+    var myPromise = pendingPromise;
+
+    pendingTimer = setTimeout(async function(){
+      pendingTimer = null;
+      // if a write is already in-flight, wait then try again
+      while (inFlight){
+        await new Promise(function(r){ setTimeout(r, 50); });
+      }
+      inFlight = true;
+      try {
+        await saveToServer();
+      } catch(err) {
+        console.error('persist failed:', err);
+        if (global.Utils && global.Utils.toast){
+          global.Utils.toast('فشل حفظ البيانات — تحقق من الاتصال', true);
+        }
+      } finally {
+        inFlight = false;
+        var resolvers = pendingResolvers;
+        pendingResolvers = [];
+        pendingPromise = null;
+        resolvers.forEach(function(r){ r(); });
+      }
+    }, 120);
+
+    return myPromise;
   }
 
-  // ---- API-compatible getters (unchanged signature) ----
+  async function persistNow(){
+    while (inFlight){
+      await new Promise(function(r){ setTimeout(r, 50); });
+    }
+    inFlight = true;
+    try { await saveToServer(); }
+    finally { inFlight = false; }
+  }
+
   function getDB(){ return DB; }
   function setDB(newDB){ DB = newDB; return persist(); }
 
@@ -84,9 +105,7 @@
     }
     return null;
   }
-  function currentUsername(){
-    return getSessionUsername();
-  }
+  function currentUsername(){ return getSessionUsername(); }
   function currentUserDisplay(){
     var u = currentUser();
     return u ? u.display : (getSessionUsername() || '');
@@ -102,7 +121,6 @@
     return persist();
   }
 
-  // ---- init: called once before the app boots ----
   async function init(){
     try {
       await loadFromServer();
@@ -116,7 +134,6 @@
     }
   }
 
-  // flush on page unload so we don't lose the last write
   window.addEventListener('beforeunload', function(){
     if(pendingTimer && saveToServer){
       try {
@@ -129,19 +146,30 @@
     }
   });
 
-  // ---- proof upload / fetch ----
-  async function uploadProof(base64DataUrl){
+  /* ---------- proof upload ---------- */
+  async function uploadProof(blobOrDataUrl){
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
-    var res = await fetch(API_BASE + '/api/upload', {
+
+    if (blobOrDataUrl instanceof Blob){
+      var fd = new FormData();
+      fd.append('proofId', proofId);
+      fd.append('file', blobOrDataUrl, proofId + '.jpg');
+      var res = await fetch(API_BASE + '/api/upload', { method: 'POST', body: fd });
+      if(!res.ok){
+        var msg = '';
+        try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
+        throw new Error('Upload failed: ' + res.status + ' ' + msg);
+      }
+      return proofId;
+    }
+
+    // legacy dataURL fallback
+    var res2 = await fetch(API_BASE + '/api/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
+      body: JSON.stringify({ proofId: proofId, data: blobOrDataUrl })
     });
-    if(!res.ok){
-      var msg = '';
-      try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
-      throw new Error('Upload failed: ' + res.status + ' ' + msg);
-    }
+    if(!res2.ok) throw new Error('Upload failed: ' + res2.status);
     return proofId;
   }
   function proofUrl(proofId){
@@ -155,6 +183,7 @@
     getDB: getDB,
     setDB: setDB,
     persist: persist,
+    persistNow: persistNow,
     currentUser: currentUser,
     currentUsername: currentUsername,
     currentUserDisplay: currentUserDisplay,

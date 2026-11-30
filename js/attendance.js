@@ -7,16 +7,27 @@
   var S = global.Storage;
 
   var fpCtx = null;
-  var fpProofData = null;
+  var fpProofBlob = null;
+  var fpProofPreview = null;
 
   function open(empId){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === empId; });
     if(!emp) return;
+
+    // silently auto-create the current-month due if none exists
     if(!emp.dues.length){
-      U.toast('أضف شهراً أولاً لتسجيل البصمة', true);
-      return;
+      var now = new Date();
+      var month = now.getMonth() + 1;
+      var year = now.getFullYear();
+      var amount = Calc.proratedAmount(emp.salary, emp.startDate, month, year);
+      emp.dues.push({
+        id: U.uid(), month: month, year: year, amount: amount,
+        paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
+      });
+      S.persist();
     }
+
     var sorted = emp.dues.slice().sort(function(a,b){
       if(b.year !== a.year) return b.year - a.year;
       return b.month - a.month;
@@ -105,10 +116,8 @@
     var v = att[day];
 
     fpCtx.selectedDay = day;
-    // proofId -> URL, legacy base64 -> keep as-is
-    if(v && v.proofId) fpProofData = S.proofUrl(v.proofId);
-    else if(v && v.proof) fpProofData = v.proof;
-    else fpProofData = null;
+    fpProofBlob = null;
+    fpProofPreview = v && v.proofId ? S.proofUrl(v.proofId) : null;
 
     var info = v
       ? '<div class="row"><span class="k">النوع:</span><b>' +
@@ -127,71 +136,67 @@
     U.$('fpProof').value = '';
 
     var prev = U.$('fpProofPreview');
-    if(fpProofData){
-      prev.src = fpProofData; prev.classList.remove('hidden');
+    if(fpProofPreview){
+      prev.src = fpProofPreview; prev.classList.remove('hidden');
       U.$('fpProofT').textContent = 'إثبات موجود';
     } else {
       prev.src = ''; prev.classList.add('hidden');
       U.$('fpProofT').textContent = 'اختر صورة';
     }
-    U.$('fpProofDrop').classList.toggle('has-file', !!fpProofData);
+    U.$('fpProofDrop').classList.toggle('has-file', !!fpProofPreview);
     U.$('fpRemoveViolation').classList.toggle('hidden', !v);
     U.$('fpDayPanel').classList.remove('hidden');
+    setTimeout(function(){ var el = U.$('fpRebateAmt'); if (el) el.focus(); }, 60);
   }
 
-  function onFpProofChange(e){
+  async function onFpProofChange(e){
     var f = e.target.files[0]; if(!f) return;
-    var r = new FileReader();
-    r.onload = function(ev){
-      fpProofData = ev.target.result;
-      var img = U.$('fpProofPreview');
-      img.src = fpProofData; img.classList.remove('hidden');
-      U.$('fpProofDrop').classList.add('has-file');
-      U.$('fpProofT').textContent = f.name;
-    };
-    r.readAsDataURL(f);
+    var out = await global.ImageUtil.compressImage(f, { maxDim: 1280, quality: 0.75 });
+    fpProofBlob = out.blob;
+    fpProofPreview = out.dataUrl;
+    var img = U.$('fpProofPreview');
+    img.src = fpProofPreview; img.classList.remove('hidden');
+    U.$('fpProofDrop').classList.add('has-file');
+    U.$('fpProofT').textContent = f.name;
   }
 
   async function saveViolation(){
     if(!fpCtx || !fpCtx.selectedDay) return;
     var amt = Number(U.$('fpRebateAmt').value);
     if(!(amt>0)){ U.toast('أدخل مبلغ الخصم', true); return; }
-    if(!fpProofData){ U.toast('صورة الإثبات مطلوبة', true); return; }
 
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
     var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
     due.attendance = due.attendance || {};
 
-    var proofId;
-    if(fpProofData.indexOf('http') === 0){
-      // existing already-uploaded image — extract the id from the URL
-      var parts = fpProofData.split('/api/proof/');
-      proofId = parts[1] || null;
-      if(!proofId){ U.toast('خطأ في الإثبات', true); return; }
-    } else {
-      try {
-        proofId = await S.uploadProof(fpProofData);
-      } catch(err) {
-        U.toast('فشل رفع صورة الإثبات', true);
-        console.error(err);
-        return;
+    var btn = U.$('fpSaveViolation');
+    U.withBusy(btn, 'جارٍ الحفظ…', async function(){
+      var proofId = null;
+      if (fpProofBlob){
+        try { proofId = await S.uploadProof(fpProofBlob); }
+        catch(err) {
+          U.toast('فشل رفع صورة الإثبات', true);
+          console.error(err);
+          return;
+        }
       }
-    }
 
-    due.attendance[fpCtx.selectedDay] = {
-      kind: U.$('fpKind').value,
-      rebate: amt,
-      proofId: proofId,
-      recordedBy: DB.currentUser,
-      recordedAt: U.today()
-    };
+      due.attendance[fpCtx.selectedDay] = {
+        kind: U.$('fpKind').value,
+        rebate: amt,
+        proofId: proofId,
+        recordedBy: DB.currentUser,
+        recordedAt: U.today()
+      };
 
-    S.persist();
-    U.$('fpDayPanel').classList.add('hidden');
-    renderCalendar();
-    Employees.render();
-    U.toast('تم حفظ المخالفة');
+      fpProofBlob = null; fpProofPreview = null;
+      await S.persist();
+      U.$('fpDayPanel').classList.add('hidden');
+      renderCalendar();
+      Employees.render();
+      U.successPopup('تم حفظ المخالفة');
+    });
   }
 
   function removeViolation(){
@@ -201,11 +206,15 @@
     var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
     var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
     if(due.attendance){ delete due.attendance[fpCtx.selectedDay]; }
-    S.persist();
-    U.$('fpDayPanel').classList.add('hidden');
-    renderCalendar();
-    Employees.render();
-    U.toast('تم حذف المخالفة');
+    var btn = U.$('fpRemoveViolation');
+    U.withBusy(btn, 'جارٍ الحذف…', function(){
+      return S.persist().then(function(){
+        U.$('fpDayPanel').classList.add('hidden');
+        renderCalendar();
+        Employees.render();
+        U.successPopup('تم حذف المخالفة');
+      });
+    });
   }
 
   function wire(){
@@ -214,6 +223,9 @@
     U.$('fpRemoveViolation').addEventListener('click', removeViolation);
     U.$('fpCloseDay').addEventListener('click', function(){
       U.$('fpDayPanel').classList.add('hidden');
+    });
+    U.$('fpRebateAmt').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') saveViolation();
     });
   }
 

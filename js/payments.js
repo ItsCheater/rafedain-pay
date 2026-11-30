@@ -1,5 +1,4 @@
-/* payments.js — pay, advance, proof viewer, 10s delete confirm.
- * Depends on: Utils, Storage, Calc, Employees. */
+/* payments.js — pay, advance, proof viewer, 10s delete confirm. */
 (function(global){
   'use strict';
 
@@ -7,10 +6,12 @@
   var S = global.Storage;
 
   var payCtx = null;
-  var payProofData = null;
+  var payProofBlob = null;
+  var payProofPreview = null;
 
   var advCtx = null;
-  var advProofData = null;
+  var advProofBlob = null;
+  var advProofPreview = null;
 
   var delCtx = null;
   var delTimer = null;
@@ -47,11 +48,12 @@
     if(!due) return;
 
     payCtx = {empId: empId, dueId: dueId};
-    payProofData = null;
+    payProofBlob = null;
+    payProofPreview = null;
 
     var paid = due.paidAmount||0;
     var adv = Calc.advSum(due);
-    var reb = Calc.rebateSum(due);
+    var reb = Calc.rebateSum(due) + Calc.mealSum(due);
     var rem = Calc.dueRem(due);
 
     U.$('paySummary').innerHTML =
@@ -72,23 +74,21 @@
     U.$('payDropT').textContent = 'اختر صورة';
 
     U.openModal('payModal');
+    setTimeout(function(){ var el = U.$('payAmount'); if (el) { el.focus(); el.select(); } }, 80);
   }
 
-  function onPayProofChange(e){
+  async function onPayProofChange(e){
     var f = e.target.files[0]; if(!f) return;
-    var r = new FileReader();
-    r.onload = function(ev){
-      payProofData = ev.target.result;
-      var img = U.$('proofPreview');
-      img.src = payProofData; img.classList.remove('hidden');
-      U.$('payDrop').classList.add('has-file');
-      U.$('payDropT').textContent = f.name;
-    };
-    r.readAsDataURL(f);
+    var out = await global.ImageUtil.compressImage(f, { maxDim: 1280, quality: 0.75 });
+    payProofBlob = out.blob;
+    payProofPreview = out.dataUrl;
+    var img = U.$('proofPreview');
+    img.src = payProofPreview; img.classList.remove('hidden');
+    U.$('payDrop').classList.add('has-file');
+    U.$('payDropT').textContent = f.name;
   }
 
   async function confirmPay(){
-    if(!payProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
     var amount = Number(U.$('payAmount').value);
     var date = U.$('payDate').value;
     var method = getMethod('payMethodGrp');
@@ -104,27 +104,33 @@
       return;
     }
 
-    var proofId;
-    try {
-      proofId = await S.uploadProof(payProofData);
-    } catch(err) {
-      U.toast('فشل رفع صورة الإثبات — تحقق من الاتصال', true);
-      console.error(err);
-      return;
-    }
+    var btn = U.$('confirmPayBtn');
+    U.withBusy(btn, 'جارٍ الحفظ…', async function(){
+      var proofId = null;
+      if (payProofBlob){
+        try { proofId = await S.uploadProof(payProofBlob); }
+        catch(err) {
+          U.toast('فشل رفع صورة الإثبات', true);
+          console.error(err);
+          return;
+        }
+      }
 
-    due.paidAmount = (due.paidAmount||0) + amount;
-    due.proofs = due.proofs || [];
-    due.proofs.push({
-      id: U.uid(), proofId: proofId, amount: amount, date: date,
-      method: method, recordedBy: DB.currentUser
+      due.paidAmount = (due.paidAmount||0) + amount;
+      due.proofs = due.proofs || [];
+      due.proofs.push({
+        id: U.uid(), proofId: proofId, amount: amount, date: date,
+        method: method, recordedBy: DB.currentUser
+      });
+
+      payProofBlob = null; payProofPreview = null;
+      await S.persist();
+      U.closeModal('payModal');
+      Employees.render();
+      U.successPopup('تم تسجيل الدفع');
+      var card = document.querySelector('.emp-card[data-emp="' + emp.id + '"]');
+      if (card) U.flash(card.querySelector('.pay-chip:last-of-type') || card);
     });
-
-    payProofData = null;
-    S.persist();
-    U.closeModal('payModal');
-    Employees.render();
-    U.toast('تم تسجيل الدفع');
   }
 
   /* ---------- ADVANCE ---------- */
@@ -134,7 +140,8 @@
     if(!emp) return;
 
     advCtx = {empId: empId};
-    advProofData = null;
+    advProofBlob = null;
+    advProofPreview = null;
 
     if(!emp.dues.length){
       U.$('advNoMonthBox').classList.remove('hidden');
@@ -171,6 +178,7 @@
 
     updateAdvPreview();
     U.openModal('advanceModal');
+    setTimeout(function(){ var el = U.$('advAmount'); if (el) el.focus(); }, 80);
   }
 
   function updateAdvPreview(){
@@ -184,7 +192,7 @@
 
     var paid = due.paidAmount||0;
     var curAdv = Calc.advSum(due);
-    var reb = Calc.rebateSum(due);
+    var reb = Calc.rebateSum(due) + Calc.mealSum(due);
     var rem = Calc.dueRem(due);
     var amount = Number(U.$('advAmount').value) || 0;
     var after = Math.max(0, rem - amount);
@@ -210,21 +218,18 @@
     }
   }
 
-  function onAdvProofChange(e){
+  async function onAdvProofChange(e){
     var f = e.target.files[0]; if(!f) return;
-    var r = new FileReader();
-    r.onload = function(ev){
-      advProofData = ev.target.result;
-      var img = U.$('advPreview');
-      img.src = advProofData; img.classList.remove('hidden');
-      U.$('advDrop').classList.add('has-file');
-      U.$('advDropT').textContent = f.name;
-    };
-    r.readAsDataURL(f);
+    var out = await global.ImageUtil.compressImage(f, { maxDim: 1280, quality: 0.75 });
+    advProofBlob = out.blob;
+    advProofPreview = out.dataUrl;
+    var img = U.$('advPreview');
+    img.src = advProofPreview; img.classList.remove('hidden');
+    U.$('advDrop').classList.add('has-file');
+    U.$('advDropT').textContent = f.name;
   }
 
   async function confirmAdvance(){
-    if(!advProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
     var amount = Number(U.$('advAmount').value);
     var date = U.$('advDate').value;
     var method = getMethod('advMethodGrp');
@@ -242,26 +247,32 @@
       return;
     }
 
-    var proofId;
-    try {
-      proofId = await S.uploadProof(advProofData);
-    } catch(err) {
-      U.toast('فشل رفع صورة الإثبات', true);
-      console.error(err);
-      return;
-    }
+    var btn = U.$('confirmAdvBtn');
+    U.withBusy(btn, 'جارٍ الحفظ…', async function(){
+      var proofId = null;
+      if (advProofBlob){
+        try { proofId = await S.uploadProof(advProofBlob); }
+        catch(err) {
+          U.toast('فشل رفع صورة الإثبات', true);
+          console.error(err);
+          return;
+        }
+      }
 
-    due.advances = due.advances || [];
-    due.advances.push({
-      id: U.uid(), amount: amount, date: date, method: method,
-      proofId: proofId, recordedBy: DB.currentUser
+      due.advances = due.advances || [];
+      due.advances.push({
+        id: U.uid(), amount: amount, date: date, method: method,
+        proofId: proofId, recordedBy: DB.currentUser
+      });
+
+      advProofBlob = null; advProofPreview = null;
+      await S.persist();
+      U.closeModal('advanceModal');
+      Employees.render();
+      U.successPopup('تمت إضافة السلفة');
+      var card = document.querySelector('.emp-card[data-emp="' + emp.id + '"]');
+      if (card) U.flash(card.querySelector('.adv-chip:last-of-type') || card);
     });
-
-    advProofData = null;
-    S.persist();
-    U.closeModal('advanceModal');
-    Employees.render();
-    U.toast('تمت إضافة السلفة');
   }
 
   /* ---------- DELETE CONFIRM ---------- */
@@ -336,10 +347,14 @@
         due.proofs.splice(delCtx.itemId, 1);
       }
     }
-    closeDelConfirm();
-    S.persist();
-    Employees.render();
-    U.toast('تم الحذف');
+    var btn = U.$('delConfirmBtn');
+    U.withBusy(btn, 'جارٍ الحذف…', function(){
+      return S.persist().then(function(){
+        closeDelConfirm();
+        Employees.render();
+        U.successPopup('تم الحذف');
+      });
+    });
   }
 
   /* ---------- PROOF VIEWERS ---------- */
@@ -369,10 +384,7 @@
 
   function showProof(p, label){
     var img = U.$('proofViewImg');
-    var src = null;
-    if(p.proofId) src = S.proofUrl(p.proofId);
-    else if(p.proof) src = p.proof;
-    else if(p.data) src = p.data;
+    var src = p.proofId ? S.proofUrl(p.proofId) : (p.proof || p.data || null);
     if(src){ img.src = src; img.style.display = 'block'; }
     else { img.removeAttribute('src'); img.style.display = 'none'; }
     U.$('proofMeta').innerHTML =
@@ -392,6 +404,9 @@
     U.$('advAmount').addEventListener('input', updateAdvPreview);
     U.$('delCancelBtn').addEventListener('click', closeDelConfirm);
     U.$('delConfirmBtn').addEventListener('click', executeDelete);
+
+    U.$('payAmount').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirmPay(); });
+    U.$('advAmount').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirmAdvance(); });
   }
 
   global.Payments = {

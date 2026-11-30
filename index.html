@@ -77,6 +77,12 @@
           <option value="kafeel">مكفول</option>
           <option value="non">غير مكفول</option>
         </select></div>
+      <div class="field"><label>تاريخ بداية العمل (اختياري)</label>
+        <input id="newEmpStartDate" type="date" />
+        <div class="fs" style="font-size:11px;color:var(--ink-3);margin-top:4px">
+          إذا بدأ في منتصف الشهر سيتم احتساب أول راتب بنسبة أيام العمل.
+        </div>
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="addEmpModal">إلغاء</button>
@@ -95,6 +101,9 @@
         <div class="field"><label>السنة</label><input id="dueYear" type="number" /></div>
       </div>
       <div class="field"><label>مبلغ الراتب</label><input id="dueAmount" type="number" min="0" /></div>
+      <div id="dueProrateHint" class="hidden" style="margin:-6px 0 12px;font-size:12px;
+        color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber-line);
+        border-radius:7px;padding:8px 10px;font-weight:600"></div>
       <div class="field"><label>سلفة مخصومة (اختياري)</label>
         <input id="dueAdvance" type="number" min="0" placeholder="0" /></div>
     </div>
@@ -121,11 +130,11 @@
         </div>
       </div>
       <div class="field">
-        <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+        <label>صورة الإثبات (اختياري)</label>
         <label class="file-drop" id="payDrop">
           <input id="payProof" type="file" accept="image/*" />
           <div class="ft" id="payDropT">اختر صورة</div>
-          <div class="fs">مطلوبة</div>
+          <div class="fs">يمكن إضافتها لاحقاً</div>
           <img id="proofPreview" class="preview-img hidden" />
         </label>
       </div>
@@ -166,11 +175,11 @@
           </div>
         </div>
         <div class="field">
-          <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+          <label>صورة الإثبات (اختياري)</label>
           <label class="file-drop" id="advDrop">
             <input id="advProof" type="file" accept="image/*" />
             <div class="ft" id="advDropT">اختر صورة</div>
-            <div class="fs">مطلوبة</div>
+            <div class="fs">يمكن إضافتها لاحقاً</div>
             <img id="advPreview" class="preview-img hidden" />
           </label>
         </div>
@@ -183,7 +192,6 @@
   </div>
 </div>
 
-<!-- Meal deduction modal -->
 <div class="overlay hidden" id="mealModal">
   <div class="modal">
     <div class="modal-head"><h2>خصم وجبة</h2>
@@ -203,11 +211,11 @@
         <input id="mealNote" placeholder="مثال: غداء — عشاء" />
       </div>
       <div class="field">
-        <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+        <label>صورة الإثبات (اختياري)</label>
         <label class="file-drop" id="mealDrop">
           <input id="mealProof" type="file" accept="image/*" />
           <div class="ft" id="mealDropT">اختر صورة</div>
-          <div class="fs">مطلوبة</div>
+          <div class="fs">يمكن إضافتها لاحقاً</div>
           <img id="mealPreview" class="preview-img hidden" />
         </label>
       </div>
@@ -277,11 +285,11 @@
           </div>
         </div>
         <div class="field" style="margin-bottom:10px">
-          <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
+          <label>صورة الإثبات (اختياري)</label>
           <label class="file-drop" id="fpProofDrop">
             <input id="fpProof" type="file" accept="image/*" />
             <div class="ft" id="fpProofT">اختر صورة</div>
-            <div class="fs">مطلوبة</div>
+            <div class="fs">يمكن إضافتها لاحقاً</div>
             <img id="fpProofPreview" class="preview-img hidden" />
           </label>
         </div>
@@ -313,6 +321,7 @@
 
 <script src="js/utils.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/image.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/employees.js"></script>

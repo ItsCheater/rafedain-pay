@@ -53,12 +53,25 @@
     };
   }
 
+  /* ---------- proration ---------- */
+  function proratedAmount(salary, startDate, month, year){
+    if (!startDate) return salary;
+    var parts = String(startDate).split('-');
+    var sy = Number(parts[0]), sm = Number(parts[1]), sd = Number(parts[2]);
+    if (sy !== year || sm !== month) return salary;
+    var daysInMonth = new Date(year, month, 0).getDate();
+    var worked = daysInMonth - sd + 1;
+    if (worked >= daysInMonth) return salary;
+    return Math.round((salary * worked / daysInMonth) * 100) / 100;
+  }
+
   global.Calc = {
     advSum: advSum,
     rebateSum: rebateSum,
     mealSum: mealSum,
     dueRem: dueRem,
-    empTotals: empTotals
+    empTotals: empTotals,
+    proratedAmount: proratedAmount
   };
 
   var empEditId = null;
@@ -75,10 +88,10 @@
       var tt = empTotals(DB.employees[i]);
       sumDue += tt.remaining; sumPaid += tt.totalPaid; sumAdv += tt.totalAdv;
     }
-    U.$('statEmps').textContent = U.fmt(DB.employees.length);
-    U.$('statDue').textContent = U.fmt(sumDue);
-    U.$('statPaid').textContent = U.fmt(sumPaid);
-    U.$('statAdv').textContent = U.fmt(sumAdv);
+    U.countUp(U.$('statEmps'), DB.employees.length);
+    U.countUp(U.$('statDue'), sumDue);
+    U.countUp(U.$('statPaid'), sumPaid);
+    U.countUp(U.$('statAdv'), sumAdv);
 
     var list = DB.employees.filter(function(e){
       return e.name.toLowerCase().indexOf(search) >= 0;
@@ -232,7 +245,7 @@
           '<span>· المتبقي: <span class="chip">' + U.fmt(tt.remaining) + ' ر.س</span></span></div>'
         : '';
 
-      html += '<div class="emp-card">' +
+      html += '<div class="emp-card" data-emp="' + emp.id + '">' +
         '<div class="emp-head">' +
           '<div class="emp-id">' +
             '<div class="emp-name">' + U.esc(emp.name) + ' ' + statusBadge + ' ' + sponsorBadge + '</div>' +
@@ -283,8 +296,9 @@
     U.$('newEmpName').value = '';
     U.$('newEmpSalary').value = '';
     U.$('newEmpSponsor').value = 'kafeel';
+    U.$('newEmpStartDate').value = '';
     U.openModal('addEmpModal');
-    setTimeout(function(){ U.$('newEmpName').focus(); }, 50);
+    setTimeout(function(){ U.$('newEmpName').focus(); }, 60);
   }
   function openEditEmployee(id){
     var DB = S.getDB();
@@ -295,25 +309,35 @@
     U.$('newEmpName').value = emp.name;
     U.$('newEmpSalary').value = emp.salary;
     U.$('newEmpSponsor').value = emp.sponsor || 'kafeel';
+    U.$('newEmpStartDate').value = emp.startDate || '';
     U.openModal('addEmpModal');
   }
   function saveEmployee(){
     var name = U.$('newEmpName').value.trim();
     var salary = Number(U.$('newEmpSalary').value);
     var sponsor = U.$('newEmpSponsor').value;
+    var startDate = U.$('newEmpStartDate').value || null;
     if(!name || !(salary>0)){ U.toast('يرجى تعبئة الحقول', true); return; }
     var DB = S.getDB();
-    if(empEditId){
-      var emp = DB.employees.find(function(x){ return x.id === empEditId; });
-      if(!emp) return;
-      emp.name = name; emp.salary = salary; emp.sponsor = sponsor;
-      S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تم تحديث الموظف');
-    } else {
-      DB.employees.push({
-        id: U.uid(), name: name, salary: salary, sponsor: sponsor, dues: []
+    var btn = U.$('saveEmpBtn');
+    U.withBusy(btn, 'جارٍ الحفظ…', function(){
+      if(empEditId){
+        var emp = DB.employees.find(function(x){ return x.id === empEditId; });
+        if(!emp) return;
+        emp.name = name; emp.salary = salary; emp.sponsor = sponsor;
+        emp.startDate = startDate;
+      } else {
+        DB.employees.push({
+          id: U.uid(), name: name, salary: salary, sponsor: sponsor,
+          startDate: startDate, dues: []
+        });
+      }
+      return S.persist().then(function(){
+        U.closeModal('addEmpModal');
+        render();
+        U.successPopup('تم حفظ الموظف');
       });
-      S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تمت إضافة الموظف');
-    }
+    });
     empEditId = null;
   }
 
@@ -331,7 +355,28 @@
     U.$('dueYear').value = now.getFullYear();
     U.$('dueAmount').value = emp.salary;
     U.$('dueAdvance').value = '';
+    U.$('dueProrateHint').classList.add('hidden');
+    updateDueProrateHint();
     U.openModal('addDueModal');
+  }
+  function updateDueProrateHint(){
+    if (!dueCtx) return;
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === dueCtx.empId; });
+    if (!emp || !emp.startDate) { U.$('dueProrateHint').classList.add('hidden'); return; }
+    var m = Number(U.$('dueMonth').value);
+    var y = Number(U.$('dueYear').value);
+    var parts = emp.startDate.split('-');
+    var sy = Number(parts[0]), sm = Number(parts[1]), sd = Number(parts[2]);
+    if (sy !== y || sm !== m) { U.$('dueProrateHint').classList.add('hidden'); return; }
+    var dim = new Date(y, m, 0).getDate();
+    var worked = dim - sd + 1;
+    var amt = Math.round((emp.salary * worked / dim) * 100) / 100;
+    var hint = U.$('dueProrateHint');
+    hint.classList.remove('hidden');
+    hint.innerHTML = '👋 بدأ في ' + sd + '/' + sm + ' → أيام العمل ' + worked + '/' + dim +
+      ' → الراتب المحتسب: <b>' + U.fmt(amt) + ' ر.س</b>';
+    U.$('dueAmount').value = amt;
   }
   function saveDue(){
     var month = Number(U.$('dueMonth').value);
@@ -345,18 +390,25 @@
     if(emp.dues.some(function(d){ return d.month===month && d.year===year; })){
       U.toast('هذا الشهر مضاف مسبقاً', true); return;
     }
-    var due = {
-      id: U.uid(), month: month, year: year, amount: amount,
-      paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
-    };
-    if(adv>0){
-      due.advances.push({
-        id: U.uid(), amount: adv, date: U.today(), method: 'cash',
-        proofId: null, recordedBy: DB.currentUser
+    var btn = U.$('saveDueBtn');
+    U.withBusy(btn, 'جارٍ الحفظ…', function(){
+      var due = {
+        id: U.uid(), month: month, year: year, amount: amount,
+        paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
+      };
+      if(adv>0){
+        due.advances.push({
+          id: U.uid(), amount: adv, date: U.today(), method: 'cash',
+          proofId: null, recordedBy: DB.currentUser
+        });
+      }
+      emp.dues.push(due);
+      return S.persist().then(function(){
+        U.closeModal('addDueModal');
+        render();
+        U.successPopup('تمت إضافة المستحق');
       });
-    }
-    emp.dues.push(due);
-    S.persist(); U.closeModal('addDueModal'); render(); U.toast('تمت إضافة المستحق');
+    });
   }
 
   /* ---------- delete employee ---------- */
@@ -367,7 +419,10 @@
     var typed = prompt('لحذف الموظف "' + emp.name + '"، اكتب اسمه بالكامل:');
     if(typed !== emp.name){ U.toast('الاسم غير مطابق', true); return; }
     DB.employees = DB.employees.filter(function(x){ return x.id !== id; });
-    S.persist(); render(); U.toast('تم حذف الموظف');
+    S.persist().then(function(){
+      render();
+      U.successPopup('تم حذف الموظف');
+    });
   }
 
   /* ---------- wire ---------- */
@@ -375,6 +430,8 @@
     U.$('addEmpBtn').addEventListener('click', openAddEmployee);
     U.$('saveEmpBtn').addEventListener('click', saveEmployee);
     U.$('saveDueBtn').addEventListener('click', saveDue);
+    U.$('dueMonth').addEventListener('change', updateDueProrateHint);
+    U.$('dueYear').addEventListener('input', updateDueProrateHint);
     U.$('searchInput').addEventListener('input', render);
     U.$('filterSelect').addEventListener('change', render);
 
