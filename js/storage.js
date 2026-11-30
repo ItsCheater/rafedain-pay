@@ -1,15 +1,17 @@
 /* storage.js — talks to the Cloudflare Worker API instead of localStorage.
- * Depends on: Utils. Exposes: Storage.getDB/setDB/persist/currentUser/... */
+ * Depends on: Utils. Exposes: Storage.getDB/setDB/persist/currentUser/...
+ * Session ("who is logged in") is stored per-device in localStorage, NOT in the DB. */
 (function(global){
   'use strict';
 
   var API_BASE = 'https://rafedain-api.malkyousaf29.workers.dev';
   var SESSION_KEY = 'rafedain_session_user';
 
+  // in-memory cache of the DB. Loaded once at boot, updated on every write.
   var DB = { users: [], employees: [] };
   var ready = false;
 
-  /* ---------- session (per-device) ---------- */
+  // ---- session (per-device) ----
   function getSessionUsername(){
     try { return localStorage.getItem(SESSION_KEY) || null; } catch(e){ return null; }
   }
@@ -20,25 +22,24 @@
     } catch(e){}
   }
 
-  /* ---------- proof URL ---------- */
-  function proofUrl(proofId){
-    if(!proofId) return null;
-    return API_BASE + '/api/proof/' + encodeURIComponent(proofId);
-  }
-
-  /* ---------- core: load from server ---------- */
+  // ---- core: load from server ----
   async function loadFromServer(){
     var res = await fetch(API_BASE + '/api/read');
-    if(!res.ok) throw new Error('API read failed: ' + res.status);
+    if(!res.ok){
+      throw new Error('API read failed: ' + res.status);
+    }
     var data = await res.json();
-    if(!data || !Array.isArray(data.users)) throw new Error('API returned invalid data');
+    if(!data || !Array.isArray(data.users)){
+      throw new Error('API returned invalid data');
+    }
     DB = data;
+    // drop legacy shared currentUser from the DB if present
     if('currentUser' in DB) delete DB.currentUser;
     ready = true;
     return DB;
   }
 
-  /* ---------- core: save to server ---------- */
+  // ---- core: save to server ----
   async function saveToServer(){
     var res = await fetch(API_BASE + '/api/write', {
       method: 'POST',
@@ -52,7 +53,7 @@
     }
   }
 
-  /* ---------- debounced persist ---------- */
+  // ---- sync persist that queues writes (debounced) ----
   var pendingTimer = null;
   var pendingPromise = null;
   function persist(){
@@ -71,7 +72,7 @@
     return pendingPromise;
   }
 
-  /* ---------- getters ---------- */
+  // ---- API-compatible getters (unchanged signature) ----
   function getDB(){ return DB; }
   function setDB(newDB){ DB = newDB; return persist(); }
 
@@ -83,7 +84,9 @@
     }
     return null;
   }
-  function currentUsername(){ return getSessionUsername(); }
+  function currentUsername(){
+    return getSessionUsername();
+  }
   function currentUserDisplay(){
     var u = currentUser();
     return u ? u.display : (getSessionUsername() || '');
@@ -99,7 +102,7 @@
     return persist();
   }
 
-  /* ---------- init ---------- */
+  // ---- init: called once before the app boots ----
   async function init(){
     try {
       await loadFromServer();
@@ -113,48 +116,36 @@
     }
   }
 
-  /* ---------- beforeunload flush ---------- */
+  // flush on page unload so we don't lose the last write
   window.addEventListener('beforeunload', function(){
-    if(pendingTimer && navigator.sendBeacon){
+    if(pendingTimer && saveToServer){
       try {
         var payload = JSON.stringify(DB);
-        navigator.sendBeacon(API_BASE + '/api/write',
-          new Blob([payload], { type: 'application/json' }));
+        if(navigator.sendBeacon){
+          navigator.sendBeacon(API_BASE + '/api/write',
+            new Blob([payload], { type: 'application/json' }));
+        }
       } catch(e){}
     }
   });
 
-  /* ---------- upload with retry + verify ---------- */
+  // ---- proof upload / fetch ----
   async function uploadProof(base64DataUrl){
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
-    var lastErr = null;
-    for(var attempt = 1; attempt <= 3; attempt++){
-      try {
-        var res = await fetch(API_BASE + '/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
-        });
-        if(res.ok){
-          var j = await res.json();
-          if(j.ok){
-            try {
-              var check = await fetch(API_BASE + '/api/proof/' + proofId);
-              if(check.ok){ console.log('✓ Upload verified:', proofId); return proofId; }
-              throw new Error('verify status ' + check.status);
-            } catch(ve){ lastErr = ve; }
-          } else {
-            lastErr = new Error('server not ok');
-          }
-        } else {
-          var txt = await res.text();
-          lastErr = new Error(res.status + ' ' + txt.slice(0, 200));
-          if(res.status >= 400 && res.status < 500) break;
-        }
-      } catch(err){ lastErr = err; }
-      if(attempt < 3) await new Promise(function(r){ setTimeout(r, 500 * attempt); });
+    var res = await fetch(API_BASE + '/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
+    });
+    if(!res.ok){
+      var msg = '';
+      try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
+      throw new Error('Upload failed: ' + res.status + ' ' + msg);
     }
-    throw new Error('Upload failed after 3 attempts: ' + (lastErr ? lastErr.message : 'unknown'));
+    return proofId;
+  }
+  function proofUrl(proofId){
+    return API_BASE + '/api/proof/' + proofId;
   }
 
   global.Storage = {

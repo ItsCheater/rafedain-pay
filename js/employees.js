@@ -8,6 +8,7 @@
 
   var MONTHS = I.months;
 
+  /* ---------- calc helpers ---------- */
   function advSum(d){
     if(!d.advances) return 0;
     var s = 0;
@@ -29,15 +30,8 @@
     for(var i=0;i<d.meals.length;i++) s += d.meals[i].amount;
     return s;
   }
-  function deductionSum(d){
-    if(!d.deductions) return 0;
-    var s = 0;
-    for(var i=0;i<d.deductions.length;i++) s += d.deductions[i].amount;
-    return s;
-  }
   function dueRem(d){
-    return Math.max(0, d.amount - (d.paidAmount||0)
-      - advSum(d) - rebateSum(d) - mealSum(d) - deductionSum(d));
+    return Math.max(0, d.amount - (d.paidAmount||0) - advSum(d) - rebateSum(d) - mealSum(d));
   }
   function empTotals(emp){
     var dues=0, paid=0, adv=0, advCount=0, rebate=0, hasPartial=false;
@@ -48,7 +42,7 @@
       if(d.advances){
         for(var j=0;j<d.advances.length;j++){ adv += d.advances[j].amount; advCount++; }
       }
-      rebate += rebateSum(d) + mealSum(d) + deductionSum(d);
+      rebate += rebateSum(d) + mealSum(d);
       var rem = dueRem(d);
       if((d.paidAmount||0) > 0 && rem > 0) hasPartial = true;
     }
@@ -60,13 +54,17 @@
   }
 
   global.Calc = {
-    advSum: advSum, rebateSum: rebateSum, mealSum: mealSum,
-    deductionSum: deductionSum, dueRem: dueRem, empTotals: empTotals
+    advSum: advSum,
+    rebateSum: rebateSum,
+    mealSum: mealSum,
+    dueRem: dueRem,
+    empTotals: empTotals
   };
 
   var empEditId = null;
   var dueCtx = null;
 
+  /* ---------- render ---------- */
   function render(){
     var DB = S.getDB();
     var search = (U.$('searchInput').value||'').toLowerCase().trim();
@@ -136,8 +134,6 @@
         var fullyPaid = rem === 0 && d.amount > 0;
         var advs = d.advances || [];
         var proofs = d.proofs || [];
-        var meals = d.meals || [];
-        var deds = d.deductions || [];
         var rebates = [];
         if(d.attendance){
           for(var k in d.attendance){
@@ -152,7 +148,8 @@
           var inner = '';
           for(var ai=0; ai<advs.length; ai++){
             var a = advs[ai];
-            inner += '<span class="adv-chip">سلفة <b>' + U.fmt(a.amount) + ' ر.س</b> — ' + U.esc(a.date) +
+            inner += '<span class="adv-chip">سلفة <b>' + U.fmt(a.amount) + ' ر.س</b> — ' +
+              U.esc(a.date) +
               ' <span class="chip-method">' + U.methodLabel(a.method) + '</span>' +
               ' <button data-view-adv="' + emp.id + '|' + d.id + '|' + a.id + '" title="عرض">👁</button>' +
               ' <button data-del-adv="' + emp.id + '|' + d.id + '|' + a.id + '" title="حذف">×</button>' +
@@ -166,7 +163,8 @@
           var pinner = '';
           for(var pi=0; pi<proofs.length; pi++){
             var p = proofs[pi];
-            pinner += '<span class="pay-chip">دفع <b>' + U.fmt(p.amount) + ' ر.س</b> — ' + U.esc(p.date) +
+            pinner += '<span class="pay-chip">دفع <b>' + U.fmt(p.amount) + ' ر.س</b> — ' +
+              U.esc(p.date) +
               ' <span class="chip-method">' + U.methodLabel(p.method) + '</span>' +
               ' <button data-view-pay="' + emp.id + '|' + d.id + '|' + pi + '" title="عرض">👁</button>' +
               ' <button data-del-pay="' + emp.id + '|' + d.id + '|' + pi + '" title="حذف">×</button>' +
@@ -185,9 +183,10 @@
             rinner += '<span class="rebate-chip">خصم بصمة يوم ' + r.day + ' (' + kind + ') <b>' +
               U.fmt(r.v.rebate) + ' ر.س</b></span> ';
           }
-          rebateChips = '<div class="chips-row rebate-chips"><span class="chips-label">بصمة</span>' + rinner + '</div>';
+          rebateChips = '<div class="chips-row rebate-chips"><span class="chips-label">خصومات</span>' + rinner + '</div>';
         }
 
+        var meals = d.meals || [];
         var mealChips = '';
         if(meals.length){
           var minner = '';
@@ -196,24 +195,11 @@
             minner += '<span class="rebate-chip">وجبة' +
               (m.note ? ' (' + U.esc(m.note) + ')' : '') +
               ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
+              ' <button data-view-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="عرض">👁</button>' +
               ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
               '</span> ';
           }
           mealChips = '<div class="chips-row rebate-chips"><span class="chips-label">وجبات</span>' + minner + '</div>';
-        }
-
-        var dedChips = '';
-        if(deds.length){
-          var dinner = '';
-          for(var dxi=0; dxi<deds.length; dxi++){
-            var dx = deds[dxi];
-            dinner += '<span class="rebate-chip">خصم' +
-              (dx.reason ? ' (' + U.esc(dx.reason) + ')' : '') +
-              ' <b>' + U.fmt(dx.amount) + ' ر.س</b> — ' + U.esc(dx.date) +
-              ' <button data-del-ded="' + emp.id + '|' + d.id + '|' + dx.id + '" title="حذف">×</button>' +
-              '</span> ';
-          }
-          dedChips = '<div class="chips-row rebate-chips"><span class="chips-label">خصومات</span>' + dinner + '</div>';
         }
 
         rowsHtml += '<div class="month-row">' +
@@ -225,9 +211,8 @@
           '<div class="acts">' +
             (rem > 0 ? '<button class="btn sm" data-pay="' + emp.id + '|' + d.id + '">تسجيل دفع</button>' : '') +
             '<button class="btn sm ghost" data-add-meal="' + emp.id + '|' + d.id + '">خصم وجبة</button>' +
-            '<button class="btn sm ghost" data-add-ded="' + emp.id + '|' + d.id + '">خصم</button>' +
           '</div></div>' +
-          advChips + payChips + rebateChips + mealChips + dedChips;
+          advChips + payChips + rebateChips + mealChips;
       }
 
       var fpViolations = 0;
@@ -247,10 +232,6 @@
           '<span>· المتبقي: <span class="chip">' + U.fmt(tt.remaining) + ' ر.س</span></span></div>'
         : '';
 
-      var infoLine = emp.info
-        ? '<div class="emp-meta" style="margin-top:4px;color:var(--ink-3);font-size:11px">📝 ' + U.esc(emp.info) + '</div>'
-        : '';
-
       html += '<div class="emp-card">' +
         '<div class="emp-head">' +
           '<div class="emp-id">' +
@@ -261,7 +242,6 @@
               '<span>المدفوع: <b>' + U.fmt(tt.totalPaid) + ' ر.س</b></span>' +
               (tt.totalRebate ? '<span>خصومات: <b style="color:var(--red)">' + U.fmt(tt.totalRebate) + ' ر.س</b></span>' : '') +
             '</div>' +
-            infoLine +
           '</div>' +
           '<div class="emp-balance">' +
             '<div class="lbl">المتبقي</div>' +
@@ -296,13 +276,13 @@
     container.innerHTML = html;
   }
 
+  /* ---------- add / edit employee ---------- */
   function openAddEmployee(){
     empEditId = null;
     U.$('empModalTitle').textContent = 'موظف جديد';
     U.$('newEmpName').value = '';
     U.$('newEmpSalary').value = '';
     U.$('newEmpSponsor').value = 'kafeel';
-    U.$('newEmpInfo').value = '';
     U.openModal('addEmpModal');
     setTimeout(function(){ U.$('newEmpName').focus(); }, 50);
   }
@@ -315,30 +295,29 @@
     U.$('newEmpName').value = emp.name;
     U.$('newEmpSalary').value = emp.salary;
     U.$('newEmpSponsor').value = emp.sponsor || 'kafeel';
-    U.$('newEmpInfo').value = emp.info || '';
     U.openModal('addEmpModal');
   }
   function saveEmployee(){
     var name = U.$('newEmpName').value.trim();
     var salary = Number(U.$('newEmpSalary').value);
     var sponsor = U.$('newEmpSponsor').value;
-    var info = U.$('newEmpInfo').value.trim();
     if(!name || !(salary>0)){ U.toast('يرجى تعبئة الحقول', true); return; }
     var DB = S.getDB();
     if(empEditId){
       var emp = DB.employees.find(function(x){ return x.id === empEditId; });
       if(!emp) return;
-      emp.name = name; emp.salary = salary; emp.sponsor = sponsor; emp.info = info;
+      emp.name = name; emp.salary = salary; emp.sponsor = sponsor;
       S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تم تحديث الموظف');
     } else {
       DB.employees.push({
-        id: U.uid(), name: name, salary: salary, sponsor: sponsor, info: info, dues: []
+        id: U.uid(), name: name, salary: salary, sponsor: sponsor, dues: []
       });
       S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تمت إضافة الموظف');
     }
     empEditId = null;
   }
 
+  /* ---------- add due ---------- */
   function openAddDue(empId){
     dueCtx = {empId: empId};
     var DB = S.getDB();
@@ -368,8 +347,7 @@
     }
     var due = {
       id: U.uid(), month: month, year: year, amount: amount,
-      paidAmount: 0, proofs: [], advances: [], attendance: {},
-      meals: [], deductions: []
+      paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
     };
     if(adv>0){
       due.advances.push({
@@ -381,6 +359,7 @@
     S.persist(); U.closeModal('addDueModal'); render(); U.toast('تمت إضافة المستحق');
   }
 
+  /* ---------- delete employee ---------- */
   function deleteEmployee(id){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === id; });
@@ -391,6 +370,7 @@
     S.persist(); render(); U.toast('تم حذف الموظف');
   }
 
+  /* ---------- wire ---------- */
   function wire(){
     U.$('addEmpBtn').addEventListener('click', openAddEmployee);
     U.$('saveEmpBtn').addEventListener('click', saveEmployee);
@@ -407,9 +387,9 @@
       if(ds.editEmp)  { openEditEmployee(ds.editEmp); return; }
       if(ds.delEmp)   { deleteEmployee(ds.delEmp); return; }
       if(ds.addMeal)  { if(global.Meals) global.Meals.openAdd(ds.addMeal); return; }
+      if(ds.viewMeal) { if(global.Meals) global.Meals.viewProof(ds.viewMeal); return; }
       if(ds.delMeal)  { if(global.Meals) global.Meals.requestDelete(ds.delMeal); return; }
-      if(ds.addDed)   { if(global.Deductions) global.Deductions.openAdd(ds.addDed); return; }
-      if(ds.delDed)   { if(global.Deductions) global.Deductions.requestDelete(ds.delDed); return; }
+
       if(ds.pay)      { if(global.Payments)  global.Payments.openPay(ds.pay); return; }
       if(ds.addAdv)   { if(global.Payments)  global.Payments.openAdvance(ds.addAdv); return; }
       if(ds.viewAdv)  { if(global.Payments)  global.Payments.viewAdvProof(ds.viewAdv); return; }
