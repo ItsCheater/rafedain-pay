@@ -52,46 +52,43 @@
     r.readAsDataURL(f);
   }
 
-async function confirm(){
-  if(!proofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
-  var amount = Number(U.$('mealAmount').value);
-  var date = U.$('mealDate').value;
-  var note = U.$('mealNote').value.trim();
-  if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+  async function confirm(){
+    if(!proofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
+    var amount = Number(U.$('mealAmount').value);
+    var date = U.$('mealDate').value;
+    var note = U.$('mealNote').value.trim();
+    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
 
-  var DB = S.getDB();
-  var emp = DB.employees.find(function(x){ return x.id === ctx.empId; });
-  var due = emp.dues.find(function(x){ return x.id === ctx.dueId; });
-  var rem = Calc.dueRem(due);
-  if(amount > rem + 0.001){
-    U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
-    return;
-  }
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === ctx.empId; });
+    var due = emp.dues.find(function(x){ return x.id === ctx.dueId; });
+    var rem = Calc.dueRem(due);
+    if(amount > rem + 0.001){
+      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
+      return;
+    }
 
-  var dataUrl = proofData;
-  var ctxCopy = { empId: ctx.empId, dueId: ctx.dueId };
-  proofData = null;
-  U.closeModal('mealModal');
-  U.toast('جاري رفع الصورة…');
+    var proofId;
+    try {
+      proofId = await S.uploadProof(proofData);
+    } catch(err) {
+      U.toast('فشل رفع صورة الإثبات', true);
+      console.error(err);
+      return;
+    }
 
-  try {
-    var proofId = await S.uploadProof(dataUrl);
-    var DB2 = S.getDB();
-    var emp2 = DB2.employees.find(function(x){ return x.id === ctxCopy.empId; });
-    var due2 = emp2.dues.find(function(x){ return x.id === ctxCopy.dueId; });
-    due2.meals = due2.meals || [];
-    due2.meals.push({
+    due.meals = due.meals || [];
+    due.meals.push({
       id: U.uid(), amount: amount, date: date, note: note,
-      proofId: proofId, recordedBy: DB2.currentUser
+      proofId: proofId, recordedBy: DB.currentUser
     });
+
+    proofData = null;
     S.persist();
+    U.closeModal('mealModal');
     Employees.render();
-    U.toast('تم حفظ خصم الوجبة ✓');
-  } catch(err) {
-    console.error(err);
-    U.toast('فشل رفع الصورة', true);
+    U.toast('تم حفظ خصم الوجبة');
   }
-}
 
   function viewProof(dataStr){
     var parts = dataStr.split('|');
@@ -104,23 +101,14 @@ async function confirm(){
     if(!m) return;
 
     var img = U.$('proofViewImg');
-    var wrap = U.$('proofImgWrap');
-    var loading = U.$('proofImgLoading');
-    img.style.display = 'none'; img.removeAttribute('src');
-    if(wrap) wrap.classList.remove('loaded');
-    if(loading){ loading.style.display = 'flex'; loading.textContent = 'جاري تحميل الصورة…'; }
-
     var src = m.proofId ? S.proofUrl(m.proofId) : null;
-    if(src){
-      img.onload = function(){ if(wrap) wrap.classList.add('loaded'); if(loading) loading.style.display = 'none'; };
-      img.onerror = function(){ if(loading) loading.textContent = '⚠️ فشل تحميل الصورة'; };
-      img.src = src;
-    }
+    if(src){ img.src = src; img.style.display = 'block'; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; }
     U.$('proofMeta').innerHTML =
       '<div><b>خصم وجبة</b> · ' + U.fmt(m.amount) + ' ر.س</div>' +
       '<div>التاريخ: ' + U.esc(m.date) + '</div>' +
       (m.note ? '<div>ملاحظة: ' + U.esc(m.note) + '</div>' : '') +
-      (m.recordedBy ? '<div class="proof-who">👤 رفعها: ' + U.esc(S.userDisplay(m.recordedBy)) + '</div>' : '');
+      (m.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>' : '');
     U.openModal('proofModal');
   }
 

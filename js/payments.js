@@ -1,4 +1,5 @@
-/* payments.js — pay, advance, proof viewer, delete confirm. */
+/* payments.js — pay, advance, proof viewer, 10s delete confirm.
+ * Depends on: Utils, Storage, Calc, Employees. */
 (function(global){
   'use strict';
 
@@ -97,36 +98,33 @@
     var emp = DB.employees.find(function(x){ return x.id === payCtx.empId; });
     var due = emp.dues.find(function(x){ return x.id === payCtx.dueId; });
     var rem = Calc.dueRem(due);
+
     if(amount > rem + 0.001){
       U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
       return;
     }
 
-    // close popup immediately
-    var dataUrl = payProofData;
-    var ctx = { empId: payCtx.empId, dueId: payCtx.dueId };
-    payProofData = null;
-    U.closeModal('payModal');
-    U.toast('جاري رفع الصورة…');
-
+    var proofId;
     try {
-      var proofId = await S.uploadProof(dataUrl);
-      var DB2 = S.getDB();
-      var emp2 = DB2.employees.find(function(x){ return x.id === ctx.empId; });
-      var due2 = emp2.dues.find(function(x){ return x.id === ctx.dueId; });
-      due2.paidAmount = (due2.paidAmount||0) + amount;
-      due2.proofs = due2.proofs || [];
-      due2.proofs.push({
-        id: U.uid(), proofId: proofId, amount: amount, date: date,
-        method: method, recordedBy: DB2.currentUser
-      });
-      S.persist();
-      Employees.render();
-      U.toast('تم تسجيل الدفع ✓');
+      proofId = await S.uploadProof(payProofData);
     } catch(err) {
+      U.toast('فشل رفع صورة الإثبات — تحقق من الاتصال', true);
       console.error(err);
-      U.toast('فشل رفع الصورة — تحقق من الاتصال', true);
+      return;
     }
+
+    due.paidAmount = (due.paidAmount||0) + amount;
+    due.proofs = due.proofs || [];
+    due.proofs.push({
+      id: U.uid(), proofId: proofId, amount: amount, date: date,
+      method: method, recordedBy: DB.currentUser
+    });
+
+    payProofData = null;
+    S.persist();
+    U.closeModal('payModal');
+    Employees.render();
+    U.toast('تم تسجيل الدفع');
   }
 
   /* ---------- ADVANCE ---------- */
@@ -244,35 +242,33 @@
       return;
     }
 
-    var dataUrl = advProofData;
-    var ctx = { empId: advCtx.empId, dueId: dueId };
-    advProofData = null;
-    U.closeModal('advanceModal');
-    U.toast('جاري رفع الصورة…');
-
+    var proofId;
     try {
-      var proofId = await S.uploadProof(dataUrl);
-      var DB2 = S.getDB();
-      var emp2 = DB2.employees.find(function(x){ return x.id === ctx.empId; });
-      var due2 = emp2.dues.find(function(x){ return x.id === ctx.dueId; });
-      due2.advances = due2.advances || [];
-      due2.advances.push({
-        id: U.uid(), amount: amount, date: date, method: method,
-        proofId: proofId, recordedBy: DB2.currentUser
-      });
-      S.persist();
-      Employees.render();
-      U.toast('تمت إضافة السلفة ✓');
+      proofId = await S.uploadProof(advProofData);
     } catch(err) {
+      U.toast('فشل رفع صورة الإثبات', true);
       console.error(err);
-      U.toast('فشل رفع الصورة — تحقق من الاتصال', true);
+      return;
     }
+
+    due.advances = due.advances || [];
+    due.advances.push({
+      id: U.uid(), amount: amount, date: date, method: method,
+      proofId: proofId, recordedBy: DB.currentUser
+    });
+
+    advProofData = null;
+    S.persist();
+    U.closeModal('advanceModal');
+    Employees.render();
+    U.toast('تمت إضافة السلفة');
   }
 
   /* ---------- DELETE CONFIRM ---------- */
   function requestDelete(kind, dataStr){
     var parts = dataStr.split('|');
     var empId = parts[0], dueId = parts[1], itemId = parts[2];
+
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === empId; });
     if(!emp) return;
@@ -373,37 +369,16 @@
 
   function showProof(p, label){
     var img = U.$('proofViewImg');
-    var wrap = U.$('proofImgWrap');
-    var loading = U.$('proofImgLoading');
-    var meta = U.$('proofMeta');
-
-    // reset
-    img.style.display = 'none';
-    img.removeAttribute('src');
-    if(wrap) wrap.classList.remove('loaded');
-    if(loading) loading.style.display = 'flex';
-
     var src = null;
     if(p.proofId) src = S.proofUrl(p.proofId);
     else if(p.proof) src = p.proof;
-
-    if(src){
-      img.onload = function(){
-        if(wrap) wrap.classList.add('loaded');
-        if(loading) loading.style.display = 'none';
-      };
-      img.onerror = function(){
-        if(loading) loading.innerHTML = '⚠️ فشل تحميل الصورة';
-      };
-      img.src = src;
-    } else {
-      if(loading) loading.innerHTML = 'لا توجد صورة';
-    }
-
-    meta.innerHTML =
+    else if(p.data) src = p.data;
+    if(src){ img.src = src; img.style.display = 'block'; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; }
+    U.$('proofMeta').innerHTML =
       '<div><b>' + label + '</b> · ' + U.fmt(p.amount) + ' ر.س · ' + U.methodLabel(p.method||'cash') + '</div>' +
       '<div>التاريخ: ' + U.esc(p.date) + '</div>' +
-      (p.recordedBy ? '<div class="proof-who">👤 رفعها: ' + U.esc(S.userDisplay(p.recordedBy)) + '</div>' : '');
+      (p.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(p.recordedBy)) + '</b></div>' : '');
     U.openModal('proofModal');
   }
 
