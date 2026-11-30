@@ -353,13 +353,12 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 }
 
 ===== FILE: C:\Users\malky\Desktop\Employes\data\db.json =====
-{"users":[{"username":"malek","password":"202250","display":"مالك"},{"username":"AbuAlhasan","password":"815604","display":"أبو الحسن"},{"username":"AmeerAlbatal","password":"437092","display":"أمير البطال"}],"employees":[{"id":"mx2bme54vun4gs","name":"تمام باهرلي (ابو حسن) مدير المطعم","salary":4500,"sponsor":"kafeel","dues":[]},{"id":"mx2bo49xgtd99m","name":"وجدان علي مثنى سعيد","salary":4000,"sponsor":"kafeel","dues":[]},{"id":"mx2bonf3t3yhim","name":"هوم بهادور دارجي","salary":3800,"sponsor":"kafeel","dues":[]},{"id":"mx2bpuy820n01q","name":"ناجي احمد مقبل العزيري","salary":3500,"sponsor":"non","dues":[]},{"id":"mx2bq8ugxnv5sq","name":"يوسف الحمد","salary":3000,"sponsor":"non","dues":[]},{"id":"mx2br4qqo0e6yc","name":"مالك يوسف العواد","salary":2800,"sponsor":"kafeel","dues":[]},{"id":"mx2bvaby254lx2","name":"محمود عبد اللطيف","salary":2800,"sponsor":"kafeel","dues":[]},{"id":"mx2bxdz5teemjj","name":"بشار عبد الولي محمد علي","salary":2500,"sponsor":"kafeel","dues":[]},{"id":"mx2bzjahd5voiw","name":"حارث المنتصر","salary":2500,"sponsor":"non","dues":[]},{"id":"mx2c2lh9co0rfw","name":"حمزة العماد سواق","salary":2200,"sponsor":"non","dues":[]},{"id":"mx2c3jwerj7x8e","name":"شاكيل حسين","salary":2200,"sponsor":"kafeel","dues":[]},{"id":"mx2c3qguh72kd5","name":"حمزة العبدلي","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c47qgz26txp","name":"احمد اللهبي","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c4djl6yjo8b","name":"شاهين","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c4nkevtdd3o","name":"مد عاشق ال رحمن","salary":1950,"sponsor":"non","dues":[]},{"id":"mx2c5ro0oxmuzw","name":"ساني","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c5xq5wef1e5","name":"رشيد الخياط","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c668xp6frhy","name":"مصطفئ احمد","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c6dtbx2n3pi","name":"رومان مياه","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c6q9siyeo0o","name":"علم غير حسين","salary":1700,"sponsor":"non","dues":[]},{"id":"mx2c74lp1u1ld5","name":"راجو شوهدري","salary":1700,"sponsor":"kafeel","dues":[]},{"id":"mx2c7db3w8t0fz","name":"كيبريا شيخ","salary":1650,"sponsor":"non","dues":[]},{"id":"mx2c7jqdzfhv0w","name":"رحمة علي","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c8eeiq21zed","name":"خالد سعيد محسن","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c923jseh5ep","name":"نجم الدين","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c9ba0ef8s1f","name":"سوجان حسين","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2c9qazrwj5nu","name":"رقيب ميا (راكب)","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2ca0r5n769ri","name":"قربان علي","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2cab4mjgu00l","name":"قربان علي","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2caj0t060a2l","name":"اورب مولا (فاروق)","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2cbb6pjcaau9","name":"ريبون","salary":1400,"sponsor":"non","dues":[]},{"id":"mx2cbjdoydnzgf","name":"نوبل","salary":1400,"sponsor":"non","dues":[]},{"id":"mx2cbp1338w4mg","name":"شريف ال الاسلام","salary":1350,"sponsor":"non","dues":[]},{"id":"mx2cbyfj9e3xcz","name":"عبد المؤمن","salary":1300,"sponsor":"non","dues":[]},{"id":"mx2cc521c9gu4q","name":"سويل مياه","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cca8orjaac5","name":"رحمن مطيور","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cck0eayahj9","name":"محمد الياس","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cczjarw3a6a","name":"ظهور الإسلام","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cd4qbf8btow","name":"محمد علي اوسين","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cddp26yv4b1","name":"رباني","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cdie2pm05q5","name":"عثمان","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2ce7dtu4l2kl","name":"مد امين حسين","salary":2000,"sponsor":"kafeel","dues":[]},{"id":"mx2ceia33wpzdr","name":"نظام الدين","salary":1250,"sponsor":"non","dues":[]},{"id":"mx3qslejwc6im0","name":"تجربه","salary":100,"sponsor":"non","dues":[{"id":"mx3qsrcaosek5g","month":11,"year":2026,"amount":100,"paidAmount":0,"proofs":[],"advances":[{"id":"mx3qt2iunfsfp6","amount":1,"date":"2026-11-30","method":"cash","proofId":"p_mx3qszgp_b9g1sa"}],"attendance":{},"meals":[]}]}]}
+{"users":[{"username":"malek","password":"202250","display":"مالك"},{"username":"AbuAlhasan","password":"815604","display":"أبو الحسن"},{"username":"AmeerAlbatal","password":"437092","display":"أمير البطال"}],"employees":[{"id":"mx2bme54vun4gs","name":"تمام باهرلي (ابو حسن) مدير المطعم","salary":4500,"sponsor":"kafeel","dues":[]},{"id":"mx2bo49xgtd99m","name":"وجدان علي مثنى سعيد","salary":4000,"sponsor":"kafeel","dues":[]},{"id":"mx2bonf3t3yhim","name":"هوم بهادور دارجي","salary":3800,"sponsor":"kafeel","dues":[]},{"id":"mx2bpuy820n01q","name":"ناجي احمد مقبل العزيري","salary":3500,"sponsor":"non","dues":[]},{"id":"mx2bq8ugxnv5sq","name":"يوسف الحمد","salary":3000,"sponsor":"non","dues":[]},{"id":"mx2br4qqo0e6yc","name":"مالك يوسف العواد","salary":2800,"sponsor":"kafeel","dues":[]},{"id":"mx2bvaby254lx2","name":"محمود عبد اللطيف","salary":2800,"sponsor":"kafeel","dues":[]},{"id":"mx2bxdz5teemjj","name":"بشار عبد الولي محمد علي","salary":2500,"sponsor":"kafeel","dues":[]},{"id":"mx2bzjahd5voiw","name":"حارث المنتصر","salary":2500,"sponsor":"non","dues":[]},{"id":"mx2c2lh9co0rfw","name":"حمزة العماد سواق","salary":2200,"sponsor":"non","dues":[]},{"id":"mx2c3jwerj7x8e","name":"شاكيل حسين","salary":2200,"sponsor":"kafeel","dues":[]},{"id":"mx2c3qguh72kd5","name":"حمزة العبدلي","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c47qgz26txp","name":"احمد اللهبي","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c4djl6yjo8b","name":"شاهين","salary":2000,"sponsor":"non","dues":[]},{"id":"mx2c4nkevtdd3o","name":"مد عاشق ال رحمن","salary":1950,"sponsor":"non","dues":[]},{"id":"mx2c5ro0oxmuzw","name":"ساني","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c5xq5wef1e5","name":"رشيد الخياط","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c668xp6frhy","name":"مصطفئ احمد","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c6dtbx2n3pi","name":"رومان مياه","salary":1800,"sponsor":"non","dues":[]},{"id":"mx2c6q9siyeo0o","name":"علم غير حسين","salary":1700,"sponsor":"non","dues":[]},{"id":"mx2c74lp1u1ld5","name":"راجو شوهدري","salary":1700,"sponsor":"kafeel","dues":[]},{"id":"mx2c7db3w8t0fz","name":"كيبريا شيخ","salary":1650,"sponsor":"non","dues":[]},{"id":"mx2c7jqdzfhv0w","name":"رحمة علي","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c8eeiq21zed","name":"خالد سعيد محسن","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c923jseh5ep","name":"نجم الدين","salary":1600,"sponsor":"non","dues":[]},{"id":"mx2c9ba0ef8s1f","name":"سوجان حسين","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2c9qazrwj5nu","name":"رقيب ميا (راكب)","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2cab4mjgu00l","name":"قربان علي","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2caj0t060a2l","name":"اورب مولا (فاروق)","salary":1500,"sponsor":"non","dues":[]},{"id":"mx2cbb6pjcaau9","name":"ريبون","salary":1400,"sponsor":"non","dues":[]},{"id":"mx2cbjdoydnzgf","name":"نوبل","salary":1400,"sponsor":"non","dues":[]},{"id":"mx2cbp1338w4mg","name":"شريف ال الاسلام","salary":1350,"sponsor":"non","dues":[]},{"id":"mx2cbyfj9e3xcz","name":"عبد المؤمن","salary":1300,"sponsor":"non","dues":[]},{"id":"mx2cc521c9gu4q","name":"سويل مياه","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cca8orjaac5","name":"رحمن مطيور","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cck0eayahj9","name":"محمد الياس","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cczjarw3a6a","name":"ظهور الإسلام","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cd4qbf8btow","name":"محمد علي اوسين","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cddp26yv4b1","name":"رباني","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2cdie2pm05q5","name":"عثمان","salary":1250,"sponsor":"non","dues":[]},{"id":"mx2ce7dtu4l2kl","name":"مد امين حسين","salary":2000,"sponsor":"kafeel","dues":[]},{"id":"mx2ceia33wpzdr","name":"نظام الدين","salary":1250,"sponsor":"non","dues":[]},{"id":"mx3qslejwc6im0","name":"تجربه","salary":100,"sponsor":"non","dues":[{"id":"mx3qsrcaosek5g","month":11,"year":2026,"amount":100,"paidAmount":50,"proofs":[{"id":"mx3retdprhznja","proofId":"p_mx3req2k_km8y8n","amount":50,"date":"2026-11-30","method":"cash"}],"advances":[{"id":"mx3qt2iunfsfp6","amount":1,"date":"2026-11-30","method":"cash","proofId":"p_mx3qszgp_b9g1sa"},{"id":"mx3re1e6asq5hy","amount":1,"date":"2026-11-30","method":"cash","proofId":"p_mx3rdxrd_lpk7gd"}],"attendance":{"4":{"kind":"checkin","rebate":3,"proofId":"p_mx3rf56m_bhll0e","recordedAt":"2026-11-30"}},"meals":[]}]}]}
 
 ===== FILE: C:\Users\malky\Desktop\Employes\js\app.js =====
-/* app.js — boot file. Wires everything together. */
+/* app.js — boot file. */
 (function(global){
   'use strict';
-
   var U = global.Utils;
 
   function render(){
@@ -391,13 +390,11 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
         }
       });
     });
-
     document.querySelectorAll('.overlay').forEach(function(ov){
       ov.addEventListener('click', function(e){
         if(e.target === ov && ov.id !== 'deleteModal') ov.classList.add('hidden');
       });
     });
-
     document.addEventListener('keydown', function(e){
       if(e.key === 'Escape'){
         document.querySelectorAll('.overlay:not(.hidden)').forEach(function(ov){
@@ -419,7 +416,8 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     global.Employees.wire();
     global.Payments.wire();
     global.Attendance.wire();
-    if (global.Meals) global.Meals.wire();
+    if(global.Meals) global.Meals.wire();
+    if(global.Deductions) global.Deductions.wire();
     global.Report.wire();
 
     var ok = await global.Storage.init();
@@ -428,7 +426,7 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     var hadSession = global.Auth.autoLoginIfSessionExists();
     if(hadSession) render();
 
-    console.log('✓ App booted from API. Employees:', global.Storage.getDB().employees.length);
+    console.log('✓ App booted. Employees:', global.Storage.getDB().employees.length);
   }
 
   if(document.readyState === 'loading'){
@@ -742,6 +740,132 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 
 })(window);
 
+===== FILE: C:\Users\malky\Desktop\Employes\js\deductions.js =====
+/* deductions.js — general خصم (reason + amount, no proof). */
+(function(global){
+  'use strict';
+
+  var U = global.Utils;
+  var S = global.Storage;
+
+  var ctx = null;
+  var delCtx = null;
+  var delTimer = null;
+
+  function openAdd(dataStr){
+    var parts = dataStr.split('|');
+    var empId = parts[0], dueId = parts[1];
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    if(!due) return;
+
+    ctx = {empId: empId, dueId: dueId};
+
+    var rem = Calc.dueRem(due);
+    U.$('dedSummary').innerHTML =
+      '<span><span class="k">المتبقي:</span> <span class="v rem">' + U.fmt(rem) + ' ر.س</span></span>';
+
+    U.$('dedReason').value = '';
+    U.$('dedAmount').value = '';
+    U.$('dedDate').value = U.today();
+
+    U.openModal('deductionModal');
+  }
+
+  function confirm(){
+    var reason = U.$('dedReason').value.trim();
+    var amount = Number(U.$('dedAmount').value);
+    var date = U.$('dedDate').value;
+    if(!reason){ U.toast('يجب إدخال السبب', true); return; }
+    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === ctx.empId; });
+    var due = emp.dues.find(function(x){ return x.id === ctx.dueId; });
+    var rem = Calc.dueRem(due);
+    if(amount > rem + 0.001){
+      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
+      return;
+    }
+
+    due.deductions = due.deductions || [];
+    due.deductions.push({
+      id: U.uid(), reason: reason, amount: amount, date: date,
+      recordedBy: DB.currentUser
+    });
+
+    S.persist();
+    U.closeModal('deductionModal');
+    Employees.render();
+    U.toast('✅ تم حفظ الخصم');
+  }
+
+  function requestDelete(dataStr){
+    var parts = dataStr.split('|');
+    var empId = parts[0], dueId = parts[1], dedId = parts[2];
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    var dx = (due.deductions||[]).find(function(x){ return x.id === dedId; });
+    if(!dx) return;
+
+    delCtx = {empId: empId, dueId: dueId, dedId: dedId};
+
+    U.$('delTitle').textContent = 'تأكيد حذف الخصم';
+    U.$('delHeadline').textContent = 'هل أنت متأكد من حذف هذا الخصم؟';
+    U.$('delDetail').innerHTML =
+      '<div>السبب: <b>' + U.esc(dx.reason) + '</b></div>' +
+      '<div>المبلغ: <b>' + U.fmt(dx.amount) + ' ر.س</b></div>' +
+      '<div>التاريخ: ' + U.esc(dx.date) + '</div>' +
+      (dx.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(dx.recordedBy)) + '</b></div>' : '');
+
+    var btn = U.$('delConfirmBtn');
+    btn.disabled = true;
+    var remaining = 10;
+    if(delTimer) clearInterval(delTimer);
+    btn.textContent = 'انتظر ' + remaining + ' ثانية…';
+    delTimer = setInterval(function(){
+      remaining--;
+      if(remaining <= 0){
+        clearInterval(delTimer); delTimer = null;
+        btn.disabled = false;
+        btn.textContent = 'تأكيد الحذف';
+      } else {
+        btn.textContent = 'انتظر ' + remaining + ' ثانية…';
+      }
+    }, 1000);
+
+    U.openModal('deleteModal');
+  }
+
+  function executeDelete(){
+    if(!delCtx) return;
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === delCtx.empId; });
+    var due = emp.dues.find(function(x){ return x.id === delCtx.dueId; });
+    due.deductions = (due.deductions||[]).filter(function(x){ return x.id !== delCtx.dedId; });
+    delCtx = null;
+    if(delTimer){ clearInterval(delTimer); delTimer = null; }
+    U.closeModal('deleteModal');
+    S.persist();
+    Employees.render();
+    U.toast('تم حذف الخصم');
+  }
+
+  function wire(){
+    U.$('confirmDedBtn').addEventListener('click', confirm);
+    U.$('delConfirmBtn').addEventListener('click', function(){
+      if(delCtx) executeDelete();
+    });
+  }
+
+  global.Deductions = { wire: wire, openAdd: openAdd, requestDelete: requestDelete };
+
+})(window);
+
 ===== FILE: C:\Users\malky\Desktop\Employes\js\employees.js =====
 /* employees.js — employee list rendering + add/edit/delete + add-due. */
 (function(global){
@@ -937,10 +1061,13 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
           var minner = '';
           for(var mi2=0; mi2<meals.length; mi2++){
             var m = meals[mi2];
+            var priceTag = '';
+            if(m.price && m.discountPct != null && m.discountPct > 0){
+              priceTag = ' <small style="opacity:.7">(' + U.fmt(m.price) + ' − ' + m.discountPct + '%)</small>';
+            }
             minner += '<span class="rebate-chip">وجبة' +
-              (m.note ? ' (' + U.esc(m.note) + ')' : '') +
+              (m.note ? ' (' + U.esc(m.note) + ')' : '') + priceTag +
               ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
-              ' <button data-view-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="عرض">👁</button>' +
               ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
               '</span> ';
           }
@@ -1155,6 +1282,442 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 
 })(window);
 
+
+/* employees.js — employee list rendering + add/edit/delete + add-due. */
+(function(global){
+  'use strict';
+
+  var U = global.Utils;
+  var I = global.I18n;
+  var S = global.Storage;
+
+  var MONTHS = I.months;
+
+  /* ---------- calc helpers ---------- */
+  function advSum(d){
+    if(!d.advances) return 0;
+    var s = 0;
+    for(var i=0;i<d.advances.length;i++) s += d.advances[i].amount;
+    return s;
+  }
+  function rebateSum(d){
+    if(!d.attendance) return 0;
+    var s = 0;
+    for(var k in d.attendance){
+      var v = d.attendance[k];
+      if(v && v.rebate) s += v.rebate;
+    }
+    return s;
+  }
+  function mealSum(d){
+    if(!d.meals) return 0;
+    var s = 0;
+    for(var i=0;i<d.meals.length;i++) s += d.meals[i].amount;
+    return s;
+  }
+  function deductionSum(d){
+    if(!d.deductions) return 0;
+    var s = 0;
+    for(var i=0;i<d.deductions.length;i++) s += d.deductions[i].amount;
+    return s;
+  }
+  function dueRem(d){
+    return Math.max(0, d.amount - (d.paidAmount||0)
+      - advSum(d) - rebateSum(d) - mealSum(d) - deductionSum(d));
+  }
+  function empTotals(emp){
+    var dues=0, paid=0, adv=0, advCount=0, rebate=0, hasPartial=false;
+    for(var i=0;i<emp.dues.length;i++){
+      var d = emp.dues[i];
+      dues += d.amount;
+      paid += (d.paidAmount||0);
+      if(d.advances){
+        for(var j=0;j<d.advances.length;j++){ adv += d.advances[j].amount; advCount++; }
+      }
+      rebate += rebateSum(d) + mealSum(d) + deductionSum(d);
+      var rem = dueRem(d);
+      if((d.paidAmount||0) > 0 && rem > 0) hasPartial = true;
+    }
+    return {
+      totalDues: dues, totalPaid: paid, totalAdv: adv,
+      totalRebate: rebate, advCount: advCount, hasPartial: hasPartial,
+      remaining: Math.max(0, dues - paid - adv - rebate)
+    };
+  }
+
+  global.Calc = {
+    advSum: advSum, rebateSum: rebateSum, mealSum: mealSum,
+    deductionSum: deductionSum, dueRem: dueRem, empTotals: empTotals
+  };
+
+  var empEditId = null;
+  var dueCtx = null;
+
+  /* ---------- render ---------- */
+  function render(){
+    var DB = S.getDB();
+    var search = (U.$('searchInput').value||'').toLowerCase().trim();
+    var filter = U.$('filterSelect').value || 'all';
+
+    var sumDue=0, sumPaid=0, sumAdv=0;
+    for(var i=0;i<DB.employees.length;i++){
+      var tt = empTotals(DB.employees[i]);
+      sumDue += tt.remaining; sumPaid += tt.totalPaid; sumAdv += tt.totalAdv;
+    }
+    U.$('statEmps').textContent = U.fmt(DB.employees.length);
+    U.$('statDue').textContent = U.fmt(sumDue);
+    U.$('statPaid').textContent = U.fmt(sumPaid);
+    U.$('statAdv').textContent = U.fmt(sumAdv);
+
+    var list = DB.employees.filter(function(e){
+      return e.name.toLowerCase().indexOf(search) >= 0;
+    });
+    list = list.filter(function(e){
+      var tt = empTotals(e);
+      if(filter === 'due') return tt.remaining > 0;
+      if(filter === 'cleared') return tt.remaining === 0 && e.dues.length > 0;
+      if(filter === 'adv') return tt.advCount > 0;
+      if(filter === 'partial') return tt.hasPartial;
+      return true;
+    });
+
+    var container = U.$('employeeList');
+    if(list.length === 0){
+      container.innerHTML = '<div class="empty"><span class="icon">👥</span>' +
+        '<div style="font-weight:600;color:var(--ink-2);margin-bottom:4px">لا يوجد موظفون</div>' +
+        '<div style="font-size:12px">اضغط "+ موظف" للبدء</div></div>';
+      return;
+    }
+
+    var checkSvg = '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 6 3 3 5-6"/></svg>';
+    var html = '';
+
+    for(var x=0;x<list.length;x++){
+      var emp = list[x];
+      var tt = empTotals(emp);
+      var cleared = tt.remaining === 0 && emp.dues.length > 0;
+      var noDues = emp.dues.length === 0;
+
+      var statusBadge = '';
+      if(noDues){
+        statusBadge = '<span class="badge" style="background:var(--surface-3);color:var(--ink-3)">—</span>';
+      } else if(cleared){
+        statusBadge = '<span class="badge paid">مسدد</span> <span class="badge check">' + checkSvg + ' مكتمل</span>';
+      } else {
+        statusBadge = '<span class="badge due">مستحق</span>';
+        if(tt.hasPartial) statusBadge += ' <span class="badge partial">دفع جزئي</span>';
+      }
+      var sponsorBadge = emp.sponsor === 'non'
+        ? '<span class="badge sponsor-u">غير مكفول</span>'
+        : '<span class="badge sponsor-k">مكفول</span>';
+
+      var dues = emp.dues.slice().sort(function(a,b){
+        if(b.year !== a.year) return b.year - a.year;
+        return b.month - a.month;
+      });
+
+      var rowsHtml = '';
+      for(var di=0; di<dues.length; di++){
+        var d = dues[di];
+        var rem = dueRem(d);
+        var fullyPaid = rem === 0 && d.amount > 0;
+        var advs = d.advances || [];
+        var proofs = d.proofs || [];
+        var meals = d.meals || [];
+        var deds = d.deductions || [];
+        var rebates = [];
+        if(d.attendance){
+          for(var k in d.attendance){
+            if(d.attendance[k] && d.attendance[k].rebate > 0){
+              rebates.push({day:Number(k), v:d.attendance[k]});
+            }
+          }
+        }
+
+        var advChips = '';
+        if(advs.length){
+          var inner = '';
+          for(var ai=0; ai<advs.length; ai++){
+            var a = advs[ai];
+            inner += '<span class="adv-chip">سلفة <b>' + U.fmt(a.amount) + ' ر.س</b> — ' + U.esc(a.date) +
+              ' <span class="chip-method">' + U.methodLabel(a.method) + '</span>' +
+              ' <button data-view-adv="' + emp.id + '|' + d.id + '|' + a.id + '" title="عرض">👁</button>' +
+              ' <button data-del-adv="' + emp.id + '|' + d.id + '|' + a.id + '" title="حذف">×</button>' +
+              '</span> ';
+          }
+          advChips = '<div class="chips-row adv-chips"><span class="chips-label">سلف</span>' + inner + '</div>';
+        }
+
+        var payChips = '';
+        if(proofs.length){
+          var pinner = '';
+          for(var pi=0; pi<proofs.length; pi++){
+            var p = proofs[pi];
+            pinner += '<span class="pay-chip">دفع <b>' + U.fmt(p.amount) + ' ر.س</b> — ' + U.esc(p.date) +
+              ' <span class="chip-method">' + U.methodLabel(p.method) + '</span>' +
+              ' <button data-view-pay="' + emp.id + '|' + d.id + '|' + pi + '" title="عرض">👁</button>' +
+              ' <button data-del-pay="' + emp.id + '|' + d.id + '|' + pi + '" title="حذف">×</button>' +
+              '</span> ';
+          }
+          payChips = '<div class="chips-row pay-chips"><span class="chips-label">دفعات</span>' + pinner + '</div>';
+        }
+
+        var rebateChips = '';
+        if(rebates.length){
+          var rinner = '';
+          for(var ri=0; ri<rebates.length; ri++){
+            var r = rebates[ri];
+            var kind = r.v.kind === 'checkout' ? 'خروج'
+              : r.v.kind === 'absent' ? 'غياب' : 'دخول';
+            rinner += '<span class="rebate-chip">خصم بصمة يوم ' + r.day + ' (' + kind + ') <b>' +
+              U.fmt(r.v.rebate) + ' ر.س</b></span> ';
+          }
+          rebateChips = '<div class="chips-row rebate-chips"><span class="chips-label">بصمة</span>' + rinner + '</div>';
+        }
+
+        var mealChips = '';
+        if(meals.length){
+          var minner = '';
+          for(var mi2=0; mi2<meals.length; mi2++){
+            var m = meals[mi2];
+            minner += '<span class="rebate-chip">وجبة' +
+              (m.note ? ' (' + U.esc(m.note) + ')' : '') +
+              ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
+              ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
+              '</span> ';
+          }
+          mealChips = '<div class="chips-row rebate-chips"><span class="chips-label">وجبات</span>' + minner + '</div>';
+        }
+
+        var dedChips = '';
+        if(deds.length){
+          var dinner = '';
+          for(var dxi=0; dxi<deds.length; dxi++){
+            var dx = deds[dxi];
+            dinner += '<span class="rebate-chip">خصم' +
+              (dx.reason ? ' (' + U.esc(dx.reason) + ')' : '') +
+              ' <b>' + U.fmt(dx.amount) + ' ر.س</b> — ' + U.esc(dx.date) +
+              ' <button data-del-ded="' + emp.id + '|' + d.id + '|' + dx.id + '" title="حذف">×</button>' +
+              '</span> ';
+          }
+          dedChips = '<div class="chips-row rebate-chips"><span class="chips-label">خصومات</span>' + dinner + '</div>';
+        }
+
+        rowsHtml += '<div class="month-row">' +
+          '<div class="mname">' + U.esc(MONTHS[d.month-1]) + ' <small>' + d.year + '</small>' +
+            (fullyPaid ? '<span class="paid-tick">✓</span>' : '') + '</div>' +
+          '<div class="amt">' + U.fmt(d.amount) + ' ر.س</div>' +
+          '<div class="paid-c">' + U.fmt(d.paidAmount||0) + ' ر.س</div>' +
+          '<div class="rem ' + (rem===0?'zero':'') + '">' + U.fmt(rem) + ' ر.س</div>' +
+          '<div class="acts">' +
+            (rem > 0 ? '<button class="btn sm" data-pay="' + emp.id + '|' + d.id + '">تسجيل دفع</button>' : '') +
+            '<button class="btn sm ghost" data-add-meal="' + emp.id + '|' + d.id + '">خصم وجبة</button>' +
+            '<button class="btn sm ghost" data-add-ded="' + emp.id + '|' + d.id + '">خصم</button>' +
+          '</div></div>' +
+          advChips + payChips + rebateChips + mealChips + dedChips;
+      }
+
+      var fpViolations = 0;
+      for(var mi=0; mi<emp.dues.length; mi++){
+        var dd = emp.dues[mi];
+        if(dd.attendance){
+          for(var kk in dd.attendance){
+            if(dd.attendance[kk] && dd.attendance[kk].rebate > 0) fpViolations++;
+          }
+        }
+      }
+
+      var advBanner = tt.advCount > 0
+        ? '<div class="adv-banner"><span>⚠️ ' + (tt.advCount>1?'سلف مسجّلة':'سلفة مسجّلة') + '</span>' +
+          '<span class="chip">' + tt.advCount + '</span>' +
+          '<span>· السلف: <span class="chip">' + U.fmt(tt.totalAdv) + ' ر.س</span></span>' +
+          '<span>· المتبقي: <span class="chip">' + U.fmt(tt.remaining) + ' ر.س</span></span></div>'
+        : '';
+
+      var infoLine = emp.info
+        ? '<div class="emp-meta" style="margin-top:4px;color:var(--ink-3);font-size:11px">📝 ' + U.esc(emp.info) + '</div>'
+        : '';
+
+      html += '<div class="emp-card">' +
+        '<div class="emp-head">' +
+          '<div class="emp-id">' +
+            '<div class="emp-name">' + U.esc(emp.name) + ' ' + statusBadge + ' ' + sponsorBadge + '</div>' +
+            '<div class="emp-meta">' +
+              '<span>الراتب: <b>' + U.fmt(emp.salary) + ' ر.س</b></span>' +
+              '<span>المستحقات: <b>' + U.fmt(tt.totalDues) + ' ر.س</b></span>' +
+              '<span>المدفوع: <b>' + U.fmt(tt.totalPaid) + ' ر.س</b></span>' +
+              (tt.totalRebate ? '<span>خصومات: <b style="color:var(--red)">' + U.fmt(tt.totalRebate) + ' ر.س</b></span>' : '') +
+            '</div>' +
+            infoLine +
+          '</div>' +
+          '<div class="emp-balance">' +
+            '<div class="lbl">المتبقي</div>' +
+            '<div class="amt ' + (cleared||noDues?'zero':'') + '">' + U.fmt(tt.remaining) +
+              '<span class="unit">ر.س</span></div>' +
+          '</div>' +
+        '</div>' +
+        advBanner +
+        (dues.length ?
+          '<div class="months"><div class="months-head">' +
+            '<div>الشهر</div><div>الراتب</div><div>المدفوع</div><div>المتبقي</div><div></div>' +
+          '</div>' + rowsHtml + '</div>' : '') +
+        '<div class="fp-wrap">' +
+          '<div class="fp-info">👆 البصمة: ' +
+            (fpViolations > 0
+              ? '<span class="fp-warn">' + fpViolations + ' مخالفة</span>'
+              : '<span style="color:var(--green);font-weight:700">لا مخالفات</span>') +
+          '</div>' +
+          '<button class="btn sm" data-fp="' + emp.id + '">تقرير البصمة</button>' +
+        '</div>' +
+        '<div class="emp-foot">' +
+          '<div class="actions">' +
+            '<button class="btn sm" data-add-due="' + emp.id + '">+ شهر</button>' +
+            '<button class="btn sm" data-add-adv="' + emp.id + '">سلفة</button>' +
+            '<button class="btn sm" data-edit-emp="' + emp.id + '">✎ تعديل</button>' +
+          '</div>' +
+          '<button class="btn sm danger" data-del-emp="' + emp.id + '">حذف</button>' +
+        '</div>' +
+        '</div>';
+    }
+
+    container.innerHTML = html;
+  }
+
+  function openAddEmployee(){
+    empEditId = null;
+    U.$('empModalTitle').textContent = 'موظف جديد';
+    U.$('newEmpName').value = '';
+    U.$('newEmpSalary').value = '';
+    U.$('newEmpSponsor').value = 'kafeel';
+    U.$('newEmpInfo').value = '';
+    U.openModal('addEmpModal');
+    setTimeout(function(){ U.$('newEmpName').focus(); }, 50);
+  }
+  function openEditEmployee(id){
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === id; });
+    if(!emp) return;
+    empEditId = id;
+    U.$('empModalTitle').textContent = 'تعديل الموظف';
+    U.$('newEmpName').value = emp.name;
+    U.$('newEmpSalary').value = emp.salary;
+    U.$('newEmpSponsor').value = emp.sponsor || 'kafeel';
+    U.$('newEmpInfo').value = emp.info || '';
+    U.openModal('addEmpModal');
+  }
+  function saveEmployee(){
+    var name = U.$('newEmpName').value.trim();
+    var salary = Number(U.$('newEmpSalary').value);
+    var sponsor = U.$('newEmpSponsor').value;
+    var info = U.$('newEmpInfo').value.trim();
+    if(!name || !(salary>0)){ U.toast('يرجى تعبئة الحقول', true); return; }
+    var DB = S.getDB();
+    if(empEditId){
+      var emp = DB.employees.find(function(x){ return x.id === empEditId; });
+      if(!emp) return;
+      emp.name = name; emp.salary = salary; emp.sponsor = sponsor; emp.info = info;
+      S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تم تحديث الموظف');
+    } else {
+      DB.employees.push({
+        id: U.uid(), name: name, salary: salary, sponsor: sponsor, info: info, dues: []
+      });
+      S.persist(); U.closeModal('addEmpModal'); render(); U.toast('تمت إضافة الموظف');
+    }
+    empEditId = null;
+  }
+
+  function openAddDue(empId){
+    dueCtx = {empId: empId};
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    var sel = U.$('dueMonth');
+    sel.innerHTML = MONTHS.map(function(m,i){
+      return '<option value="' + (i+1) + '">' + U.esc(m) + '</option>';
+    }).join('');
+    var now = new Date();
+    sel.value = now.getMonth()+1;
+    U.$('dueYear').value = now.getFullYear();
+    U.$('dueAmount').value = emp.salary;
+    U.$('dueAdvance').value = '';
+    U.openModal('addDueModal');
+  }
+  function saveDue(){
+    var month = Number(U.$('dueMonth').value);
+    var year = Number(U.$('dueYear').value);
+    var amount = Number(U.$('dueAmount').value);
+    var adv = Number(U.$('dueAdvance').value) || 0;
+    if(!(amount>0) || !(year>2000)){ U.toast('يرجى تعبئة الحقول', true); return; }
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === dueCtx.empId; });
+    if(!emp) return;
+    if(emp.dues.some(function(d){ return d.month===month && d.year===year; })){
+      U.toast('هذا الشهر مضاف مسبقاً', true); return;
+    }
+    var due = {
+      id: U.uid(), month: month, year: year, amount: amount,
+      paidAmount: 0, proofs: [], advances: [], attendance: {},
+      meals: [], deductions: []
+    };
+    if(adv>0){
+      due.advances.push({
+        id: U.uid(), amount: adv, date: U.today(), method: 'cash',
+        proofId: null, recordedBy: DB.currentUser
+      });
+    }
+    emp.dues.push(due);
+    S.persist(); U.closeModal('addDueModal'); render(); U.toast('تمت إضافة المستحق');
+  }
+
+  function deleteEmployee(id){
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === id; });
+    if(!emp) return;
+    var typed = prompt('لحذف الموظف "' + emp.name + '"، اكتب اسمه بالكامل:');
+    if(typed !== emp.name){ U.toast('الاسم غير مطابق', true); return; }
+    DB.employees = DB.employees.filter(function(x){ return x.id !== id; });
+    S.persist(); render(); U.toast('تم حذف الموظف');
+  }
+
+  function wire(){
+    U.$('addEmpBtn').addEventListener('click', openAddEmployee);
+    U.$('saveEmpBtn').addEventListener('click', saveEmployee);
+    U.$('saveDueBtn').addEventListener('click', saveDue);
+    U.$('searchInput').addEventListener('input', render);
+    U.$('filterSelect').addEventListener('change', render);
+
+    U.$('employeeList').addEventListener('click', function(e){
+      var btn = e.target.closest('button');
+      if(!btn) return;
+      var ds = btn.dataset;
+
+      if(ds.addDue)   { openAddDue(ds.addDue); return; }
+      if(ds.editEmp)  { openEditEmployee(ds.editEmp); return; }
+      if(ds.delEmp)   { deleteEmployee(ds.delEmp); return; }
+      if(ds.addMeal)  { if(global.Meals) global.Meals.openAdd(ds.addMeal); return; }
+      if(ds.delMeal)  { if(global.Meals) global.Meals.requestDelete(ds.delMeal); return; }
+      if(ds.addDed)   { if(global.Deductions) global.Deductions.openAdd(ds.addDed); return; }
+      if(ds.delDed)   { if(global.Deductions) global.Deductions.requestDelete(ds.delDed); return; }
+
+      if(ds.pay)      { if(global.Payments)  global.Payments.openPay(ds.pay); return; }
+      if(ds.addAdv)   { if(global.Payments)  global.Payments.openAdvance(ds.addAdv); return; }
+      if(ds.viewAdv)  { if(global.Payments)  global.Payments.viewAdvProof(ds.viewAdv); return; }
+      if(ds.delAdv)   { if(global.Payments)  global.Payments.requestDelete('adv', ds.delAdv); return; }
+      if(ds.viewPay)  { if(global.Payments)  global.Payments.viewPayProof(ds.viewPay); return; }
+      if(ds.delPay)   { if(global.Payments)  global.Payments.requestDelete('pay', ds.delPay); return; }
+      if(ds.fp)       { if(global.Attendance) global.Attendance.open(ds.fp); return; }
+    });
+  }
+
+  global.Employees = {
+    wire: wire,
+    render: render,
+    openAddEmployee: openAddEmployee,
+    openEditEmployee: openEditEmployee,
+    openAddDue: openAddDue
+  };
+
+})(window);
+
 ===== FILE: C:\Users\malky\Desktop\Employes\js\i18n.js =====
 /* i18n.js — month names and small labels. Depends on: none. */
 (function(global){
@@ -1178,7 +1741,7 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 })(window);
 
 ===== FILE: C:\Users\malky\Desktop\Employes\js\meals.js =====
-/* meals.js — meal deductions (وجبة بدون فاتورة) per month. */
+/* meals.js — meal deductions with price + discount %. */
 (function(global){
   'use strict';
 
@@ -1186,7 +1749,6 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
   var S = global.Storage;
 
   var ctx = null;
-  var proofData = null;
   var delCtx = null;
   var delTimer = null;
 
@@ -1200,96 +1762,66 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     if(!due) return;
 
     ctx = {empId: empId, dueId: dueId};
-    proofData = null;
 
     var rem = Calc.dueRem(due);
     U.$('mealSummary').innerHTML =
       '<span><span class="k">المتبقي:</span> <span class="v rem">' + U.fmt(rem) + ' ر.س</span></span>';
 
-    U.$('mealAmount').value = '';
+    U.$('mealPrice').value = '';
+    U.$('mealDiscount').value = '';
+    U.$('mealFinal').value = '';
     U.$('mealDate').value = U.today();
     U.$('mealNote').value = '';
-    U.$('mealProof').value = '';
-
-    var prev = U.$('mealPreview');
-    prev.src = ''; prev.classList.add('hidden');
-    U.$('mealDrop').classList.remove('has-file');
-    U.$('mealDropT').textContent = 'اختر صورة';
 
     U.openModal('mealModal');
   }
 
-  function onProofChange(e){
-    var f = e.target.files[0]; if(!f) return;
-    var r = new FileReader();
-    r.onload = function(ev){
-      proofData = ev.target.result;
-      var img = U.$('mealPreview');
-      img.src = proofData; img.classList.remove('hidden');
-      U.$('mealDrop').classList.add('has-file');
-      U.$('mealDropT').textContent = f.name;
-    };
-    r.readAsDataURL(f);
+  // Recalculate final price when price or discount changes
+  function recalcMeal(){
+    var price = Number(U.$('mealPrice').value) || 0;
+    var disc = Number(U.$('mealDiscount').value) || 0;
+    if(disc < 0) disc = 0;
+    if(disc > 100) disc = 100;
+    var final = price - (price * disc / 100);
+    U.$('mealFinal').value = final ? final.toFixed(2) : '';
   }
 
-  async function confirm(){
-    if(!proofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
-    var amount = Number(U.$('mealAmount').value);
+  function confirm(){
+    var price = Number(U.$('mealPrice').value) || 0;
+    var disc = Number(U.$('mealDiscount').value) || 0;
+    var finalAmount = Number(U.$('mealFinal').value) || 0;
     var date = U.$('mealDate').value;
     var note = U.$('mealNote').value.trim();
-    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+
+    if(!(price>0)){ U.toast('أدخل سعر الوجبة', true); return; }
+    if(disc < 0 || disc > 100){ U.toast('نسبة الخصم يجب أن تكون بين 0 و 100', true); return; }
+    if(!(finalAmount>0)){ U.toast('المبلغ بعد الخصم غير صالح', true); return; }
+    if(!date){ U.toast('أدخل التاريخ', true); return; }
 
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === ctx.empId; });
     var due = emp.dues.find(function(x){ return x.id === ctx.dueId; });
     var rem = Calc.dueRem(due);
-    if(amount > rem + 0.001){
-      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
-      return;
-    }
-
-    var proofId;
-    try {
-      proofId = await S.uploadProof(proofData);
-    } catch(err) {
-      U.toast('فشل رفع صورة الإثبات', true);
-      console.error(err);
+    if(finalAmount > rem + 0.001){
+      U.toast('المبلغ بعد الخصم أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
       return;
     }
 
     due.meals = due.meals || [];
     due.meals.push({
-      id: U.uid(), amount: amount, date: date, note: note,
-      proofId: proofId, recordedBy: DB.currentUser
+      id: U.uid(),
+      price: price,
+      discountPct: disc,
+      amount: finalAmount,   // this is what gets subtracted
+      date: date,
+      note: note,
+      recordedBy: DB.currentUser
     });
 
-    proofData = null;
     S.persist();
     U.closeModal('mealModal');
     Employees.render();
-    U.toast('تم حفظ خصم الوجبة');
-  }
-
-  function viewProof(dataStr){
-    var parts = dataStr.split('|');
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === parts[0]; });
-    if(!emp) return;
-    var due = emp.dues.find(function(x){ return x.id === parts[1]; });
-    if(!due) return;
-    var m = (due.meals||[]).find(function(x){ return x.id === parts[2]; });
-    if(!m) return;
-
-    var img = U.$('proofViewImg');
-    var src = m.proofId ? S.proofUrl(m.proofId) : null;
-    if(src){ img.src = src; img.style.display = 'block'; }
-    else { img.removeAttribute('src'); img.style.display = 'none'; }
-    U.$('proofMeta').innerHTML =
-      '<div><b>خصم وجبة</b> · ' + U.fmt(m.amount) + ' ر.س</div>' +
-      '<div>التاريخ: ' + U.esc(m.date) + '</div>' +
-      (m.note ? '<div>ملاحظة: ' + U.esc(m.note) + '</div>' : '') +
-      (m.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>' : '');
-    U.openModal('proofModal');
+    U.toast('✅ تم حفظ خصم الوجبة');
   }
 
   function requestDelete(dataStr){
@@ -1306,11 +1838,16 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 
     U.$('delTitle').textContent = 'تأكيد حذف خصم الوجبة';
     U.$('delHeadline').textContent = 'هل أنت متأكد من حذف هذا الخصم؟';
-    U.$('delDetail').innerHTML =
-      '<div>المبلغ: <b>' + U.fmt(m.amount) + ' ر.س</b></div>' +
-      '<div>التاريخ: ' + U.esc(m.date) + '</div>' +
-      (m.note ? '<div>ملاحظة: ' + U.esc(m.note) + '</div>' : '') +
-      (m.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>' : '');
+    var detail = '';
+    if(m.price && m.discountPct != null){
+      detail += '<div>السعر: <b>' + U.fmt(m.price) + ' ر.س</b></div>';
+      detail += '<div>الخصم: <b>' + m.discountPct + '%</b></div>';
+    }
+    detail += '<div>المبلغ المطبّق: <b>' + U.fmt(m.amount) + ' ر.س</b></div>';
+    detail += '<div>التاريخ: ' + U.esc(m.date) + '</div>';
+    if(m.note) detail += '<div>ملاحظة: ' + U.esc(m.note) + '</div>';
+    if(m.recordedBy) detail += '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>';
+    U.$('delDetail').innerHTML = detail;
 
     var btn = U.$('delConfirmBtn');
     btn.disabled = true;
@@ -1346,19 +1883,15 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
   }
 
   function wire(){
-    U.$('mealProof').addEventListener('change', onProofChange);
+    U.$('mealPrice').addEventListener('input', recalcMeal);
+    U.$('mealDiscount').addEventListener('input', recalcMeal);
     U.$('confirmMealBtn').addEventListener('click', confirm);
     U.$('delConfirmBtn').addEventListener('click', function(){
       if(delCtx) executeDelete();
     });
   }
 
-  global.Meals = {
-    wire: wire,
-    openAdd: openAdd,
-    viewProof: viewProof,
-    requestDelete: requestDelete
-  };
+  global.Meals = { wire: wire, openAdd: openAdd, requestDelete: requestDelete };
 
 })(window);
 
@@ -1771,6 +2304,415 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 
 })(window);
 
+/* payments.js — pay, advance, proof viewer, 10s delete confirm. */
+(function(global){
+  'use strict';
+
+  var U = global.Utils;
+  var S = global.Storage;
+
+  var payCtx = null;
+  var payProofData = null;
+  var advCtx = null;
+  var advProofData = null;
+  var delCtx = null;
+  var delTimer = null;
+
+  function resetMethod(grpId, val){
+    var grp = U.$(grpId);
+    grp.querySelectorAll('label').forEach(function(l){
+      l.classList.toggle('checked', l.querySelector('input').value === val);
+    });
+  }
+  function getMethod(grpId){
+    var checked = U.$(grpId).querySelector('input:checked');
+    return checked ? checked.value : 'cash';
+  }
+  function wireMethodRadios(){
+    document.querySelectorAll('.method-radio input').forEach(function(inp){
+      inp.addEventListener('change', function(){
+        var grp = inp.closest('.method-radio');
+        grp.querySelectorAll('label').forEach(function(l){
+          l.classList.toggle('checked', l.querySelector('input').checked);
+        });
+      });
+    });
+  }
+
+  /* ---------- PAY ---------- */
+  function openPay(dataStr){
+    var parts = dataStr.split('|');
+    var empId = parts[0], dueId = parts[1];
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    if(!due) return;
+
+    payCtx = {empId: empId, dueId: dueId};
+    payProofData = null;
+
+    var paid = due.paidAmount||0;
+    var adv = Calc.advSum(due);
+    var reb = Calc.rebateSum(due) + Calc.mealSum(due) + Calc.deductionSum(due);
+    var rem = Calc.dueRem(due);
+
+    U.$('paySummary').innerHTML =
+      '<span><span class="k">الراتب:</span> <span class="v">' + U.fmt(due.amount) + '</span></span>' +
+      '<span><span class="k">المدفوع:</span> <span class="v">' + U.fmt(paid) + '</span></span>' +
+      (adv ? '<span><span class="k">السلف:</span> <span class="v">' + U.fmt(adv) + '</span></span>' : '') +
+      (reb ? '<span><span class="k">خصومات:</span> <span class="v">' + U.fmt(reb) + '</span></span>' : '') +
+      '<span><span class="k">المتبقي:</span> <span class="v rem">' + U.fmt(rem) + ' ر.س</span></span>';
+
+    U.$('payAmount').value = rem;
+    U.$('payDate').value = U.today();
+    U.$('payProof').value = '';
+    resetMethod('payMethodGrp', 'cash');
+
+    var prev = U.$('proofPreview');
+    prev.src = ''; prev.classList.add('hidden');
+    U.$('payDrop').classList.remove('has-file');
+    U.$('payDropT').textContent = 'اختر صورة';
+
+    U.openModal('payModal');
+  }
+
+  function onPayProofChange(e){
+    var f = e.target.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(ev){
+      payProofData = ev.target.result;
+      var img = U.$('proofPreview');
+      img.src = payProofData; img.classList.remove('hidden');
+      U.$('payDrop').classList.add('has-file');
+      U.$('payDropT').textContent = f.name;
+    };
+    r.readAsDataURL(f);
+  }
+
+  async function confirmPay(){
+    if(!payProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
+    var amount = Number(U.$('payAmount').value);
+    var date = U.$('payDate').value;
+    var method = getMethod('payMethodGrp');
+    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === payCtx.empId; });
+    var due = emp.dues.find(function(x){ return x.id === payCtx.dueId; });
+    var rem = Calc.dueRem(due);
+    if(amount > rem + 0.001){
+      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
+      return;
+    }
+
+    // Close the modal IMMEDIATELY + show upload toast
+    var capturedProof = payProofData;
+    payProofData = null;
+    U.closeModal('payModal');
+    U.toast('⏳ جاري رفع الصورة…', false, 30000);
+
+    var proofId;
+    try {
+      proofId = await S.uploadProof(capturedProof);
+    } catch(err) {
+      U.toast('فشل رفع الصورة — حاول مجدداً', true);
+      console.error(err);
+      return;
+    }
+
+    due.paidAmount = (due.paidAmount||0) + amount;
+    due.proofs = due.proofs || [];
+    due.proofs.push({
+      id: U.uid(), proofId: proofId, amount: amount, date: date,
+      method: method, recordedBy: DB.currentUser
+    });
+
+    S.persist();
+    Employees.render();
+    U.toast('✅ تم تسجيل الدفع');
+  }
+
+  /* ---------- ADVANCE ---------- */
+  function openAdvance(empId){
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp) return;
+
+    advCtx = {empId: empId};
+    advProofData = null;
+
+    if(!emp.dues.length){
+      U.$('advNoMonthBox').classList.remove('hidden');
+      U.$('advForm').classList.add('hidden');
+      U.$('confirmAdvBtn').disabled = true;
+      U.openModal('advanceModal');
+      return;
+    }
+    U.$('advNoMonthBox').classList.add('hidden');
+    U.$('advForm').classList.remove('hidden');
+    U.$('confirmAdvBtn').disabled = false;
+
+    var sel = U.$('advMonth');
+    var sorted = emp.dues.slice().sort(function(a,b){
+      if(b.year !== a.year) return b.year - a.year;
+      return b.month - a.month;
+    });
+    sel.innerHTML = sorted.map(function(d){
+      return '<option value="' + d.id + '">' +
+        U.esc(global.I18n.monthName(d.month)) + ' ' + d.year +
+        ' — المتبقي: ' + U.fmt(Calc.dueRem(d)) + '</option>';
+    }).join('');
+    sel.value = sorted[0].id;
+
+    U.$('advAmount').value = '';
+    U.$('advDate').value = U.today();
+    U.$('advProof').value = '';
+    resetMethod('advMethodGrp', 'cash');
+
+    var prev = U.$('advPreview');
+    prev.src = ''; prev.classList.add('hidden');
+    U.$('advDrop').classList.remove('has-file');
+    U.$('advDropT').textContent = 'اختر صورة';
+
+    updateAdvPreview();
+    U.openModal('advanceModal');
+  }
+
+  function updateAdvPreview(){
+    if(!advCtx) return;
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === advCtx.empId; });
+    if(!emp) return;
+    var dueId = U.$('advMonth').value;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    if(!due){ U.$('confirmAdvBtn').disabled = true; return; }
+
+    var paid = due.paidAmount||0;
+    var curAdv = Calc.advSum(due);
+    var reb = Calc.rebateSum(due) + Calc.mealSum(due) + Calc.deductionSum(due);
+    var rem = Calc.dueRem(due);
+    var amount = Number(U.$('advAmount').value) || 0;
+    var after = Math.max(0, rem - amount);
+    var tooBig = amount > rem + 0.001;
+
+    U.$('pvSalaryV').textContent = U.fmt(due.amount) + ' ر.س';
+    U.$('pvCurrentAdvV').textContent = U.fmt(curAdv) + ' ر.س';
+    U.$('pvPaidV').textContent = U.fmt(paid) + ' ر.س';
+    U.$('pvRebateV').textContent = U.fmt(reb) + ' ر.س';
+    U.$('pvRemV').textContent = U.fmt(rem) + ' ر.س';
+    U.$('pvAfterV').textContent = U.fmt(after) + ' ر.س';
+
+    var box = U.$('advPreviewBox');
+    if(tooBig){
+      box.classList.add('err');
+      U.$('pvErr').classList.remove('hidden');
+      U.$('pvErr').innerHTML = '⚠️ المبلغ أكبر من المتبقي — ' + U.fmt(rem) + ' ر.س';
+      U.$('confirmAdvBtn').disabled = true;
+    } else {
+      box.classList.remove('err');
+      U.$('pvErr').classList.add('hidden');
+      U.$('confirmAdvBtn').disabled = false;
+    }
+  }
+
+  function onAdvProofChange(e){
+    var f = e.target.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(ev){
+      advProofData = ev.target.result;
+      var img = U.$('advPreview');
+      img.src = advProofData; img.classList.remove('hidden');
+      U.$('advDrop').classList.add('has-file');
+      U.$('advDropT').textContent = f.name;
+    };
+    r.readAsDataURL(f);
+  }
+
+  async function confirmAdvance(){
+    if(!advProofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
+    var amount = Number(U.$('advAmount').value);
+    var date = U.$('advDate').value;
+    var method = getMethod('advMethodGrp');
+    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === advCtx.empId; });
+    var dueId = U.$('advMonth').value;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    if(!due){ U.toast('لا يوجد شهر', true); return; }
+
+    var rem = Calc.dueRem(due);
+    if(amount > rem + 0.001){
+      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
+      return;
+    }
+
+    var capturedProof = advProofData;
+    advProofData = null;
+    U.closeModal('advanceModal');
+    U.toast('⏳ جاري رفع الصورة…', false, 30000);
+
+    var proofId;
+    try {
+      proofId = await S.uploadProof(capturedProof);
+    } catch(err) {
+      U.toast('فشل رفع الصورة — حاول مجدداً', true);
+      console.error(err);
+      return;
+    }
+
+    due.advances = due.advances || [];
+    due.advances.push({
+      id: U.uid(), amount: amount, date: date, method: method,
+      proofId: proofId, recordedBy: DB.currentUser
+    });
+
+    S.persist();
+    Employees.render();
+    U.toast('✅ تمت إضافة السلفة');
+  }
+
+  /* ---------- DELETE CONFIRM ---------- */
+  function requestDelete(kind, dataStr){
+    var parts = dataStr.split('|');
+    var empId = parts[0], dueId = parts[1], itemId = parts[2];
+
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === dueId; });
+    if(!due) return;
+
+    var item, title, label;
+    if(kind === 'adv'){
+      item = due.advances.find(function(x){ return x.id === itemId; });
+      title = 'تأكيد حذف السلفة';
+      label = 'السلفة';
+    } else {
+      item = (due.proofs||[])[Number(itemId)];
+      title = 'تأكيد حذف الدفعة';
+      label = 'الدفعة';
+    }
+    if(!item) return;
+
+    delCtx = {kind: kind, empId: empId, dueId: dueId, itemId: (kind === 'pay' ? Number(itemId) : itemId)};
+
+    U.$('delTitle').textContent = title;
+    U.$('delHeadline').textContent = 'هل أنت متأكد من حذف هذه ' + label + '؟';
+    U.$('delDetail').innerHTML =
+      '<div>المبلغ: <b>' + U.fmt(item.amount) + ' ر.س</b></div>' +
+      '<div>التاريخ: ' + U.esc(item.date) + '</div>' +
+      (item.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(item.recordedBy)) + '</b></div>' : '');
+
+    var btn = U.$('delConfirmBtn');
+    btn.disabled = true;
+    var remaining = 10;
+    if(delTimer) clearInterval(delTimer);
+    btn.textContent = 'انتظر ' + remaining + ' ثانية…';
+    delTimer = setInterval(function(){
+      remaining--;
+      if(remaining <= 0){
+        clearInterval(delTimer); delTimer = null;
+        btn.disabled = false;
+        btn.textContent = 'تأكيد الحذف';
+      } else {
+        btn.textContent = 'انتظر ' + remaining + ' ثانية…';
+      }
+    }, 1000);
+
+    U.openModal('deleteModal');
+  }
+
+  function closeDelConfirm(){
+    if(delTimer){ clearInterval(delTimer); delTimer = null; }
+    delCtx = null;
+    U.closeModal('deleteModal');
+  }
+
+  function executeDelete(){
+    if(!delCtx) return;
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === delCtx.empId; });
+    var due = emp.dues.find(function(x){ return x.id === delCtx.dueId; });
+
+    if(delCtx.kind === 'adv'){
+      due.advances = due.advances.filter(function(a){ return a.id !== delCtx.itemId; });
+    } else {
+      var p = due.proofs[delCtx.itemId];
+      if(p){
+        due.paidAmount = Math.max(0, (due.paidAmount||0) - p.amount);
+        due.proofs.splice(delCtx.itemId, 1);
+      }
+    }
+    closeDelConfirm();
+    S.persist();
+    Employees.render();
+    U.toast('تم الحذف');
+  }
+
+  /* ---------- PROOF VIEWERS with loading state + who uploaded ---------- */
+  function viewPayProof(dataStr){
+    var parts = dataStr.split('|');
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === parts[0]; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === parts[1]; });
+    if(!due) return;
+    var p = (due.proofs||[])[Number(parts[2])];
+    if(!p) return;
+    showProof(p, 'دفعة');
+  }
+
+  function viewAdvProof(dataStr){
+    var parts = dataStr.split('|');
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === parts[0]; });
+    if(!emp) return;
+    var due = emp.dues.find(function(x){ return x.id === parts[1]; });
+    if(!due) return;
+    var adv = due.advances.find(function(x){ return x.id === parts[2]; });
+    if(!adv) return;
+    showProof(adv, 'سلفة');
+  }
+
+  function showProof(p, label){
+    var img = U.$('proofViewImg');
+    var loading = U.$('proofLoading');
+    var url = null;
+    if(p.proofId) url = S.proofUrl(p.proofId);
+    else if(p.proof) url = p.proof;
+    else if(p.data) url = p.data;
+
+    U.$('proofMeta').innerHTML =
+      '<div><b>' + label + '</b> · ' + U.fmt(p.amount) + ' ر.س · ' + U.methodLabel(p.method||'cash') + '</div>' +
+      '<div>التاريخ: ' + U.esc(p.date) + '</div>' +
+      (p.recordedBy ? '<div>سجّلها: <b style="color:var(--accent)">' + U.esc(S.userDisplay(p.recordedBy)) + '</b></div>' : '');
+
+    U.openModal('proofModal');
+    U.loadProofImage(url, img, loading);
+  }
+
+  function wire(){
+    wireMethodRadios();
+    U.$('payProof').addEventListener('change', onPayProofChange);
+    U.$('confirmPayBtn').addEventListener('click', confirmPay);
+    U.$('advProof').addEventListener('change', onAdvProofChange);
+    U.$('confirmAdvBtn').addEventListener('click', confirmAdvance);
+    U.$('advMonth').addEventListener('change', updateAdvPreview);
+    U.$('advAmount').addEventListener('input', updateAdvPreview);
+    U.$('delCancelBtn').addEventListener('click', closeDelConfirm);
+    U.$('delConfirmBtn').addEventListener('click', executeDelete);
+  }
+
+  global.Payments = {
+    wire: wire, openPay: openPay, openAdvance: openAdvance,
+    viewPayProof: viewPayProof, viewAdvProof: viewAdvProof,
+    requestDelete: requestDelete, closeDelConfirm: closeDelConfirm
+  };
+
+})(window);
+
 ===== FILE: C:\Users\malky\Desktop\Employes\js\report.js =====
 /* report.js — employee statement modal. */
 (function(global){
@@ -1851,6 +2793,84 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     wire: wire,
     openReport: openReport
   };
+
+})(window);
+
+/* report.js — employee statement modal. */
+(function(global){
+  'use strict';
+
+  var U = global.Utils;
+  var I = global.I18n;
+  var S = global.Storage;
+
+  function openReport(){
+    var DB = S.getDB();
+    var sel = U.$('reportEmpSelect');
+    sel.innerHTML = DB.employees.map(function(e){
+      return '<option value="' + e.id + '">' + U.esc(e.name) + '</option>';
+    }).join('');
+    if(!DB.employees.length){
+      U.$('reportContent').innerHTML = '<div class="empty">لا يوجد موظفون</div>';
+    } else {
+      sel.value = DB.employees[0].id;
+      renderReport(DB.employees[0].id);
+    }
+    U.openModal('reportModal');
+  }
+
+  function renderReport(empId){
+    var DB = S.getDB();
+    var emp = DB.employees.find(function(x){ return x.id === empId; });
+    if(!emp){ U.$('reportContent').innerHTML = ''; return; }
+    var tt = Calc.empTotals(emp);
+
+    var html = '<div class="rep-totals">' +
+      '<div class="box"><div class="k">المستحقات</div><div class="v">' + U.fmt(tt.totalDues) + '</div></div>' +
+      '<div class="box"><div class="k">المدفوع</div><div class="v">' + U.fmt(tt.totalPaid) + '</div></div>' +
+      '<div class="box"><div class="k">السلف</div><div class="v">' + U.fmt(tt.totalAdv) + '</div></div>' +
+      '<div class="box"><div class="k">المتبقي</div><div class="v" style="color:var(--accent)">' +
+        U.fmt(tt.remaining) + '</div></div>' +
+      '</div>';
+
+    html += '<div class="rep-section"><h3>الأشهر</h3><table class="rep-table">' +
+      '<thead><tr>' +
+        '<th>الشهر</th><th class="r">الراتب</th><th class="r">المدفوع</th>' +
+        '<th class="r">السلف</th><th class="r">بصمة</th><th class="r">وجبات</th>' +
+        '<th class="r">خصومات</th><th class="r">المتبقي</th>' +
+      '</tr></thead><tbody>';
+
+    var sorted = emp.dues.slice().sort(function(a,b){
+      if(b.year !== a.year) return b.year - a.year;
+      return b.month - a.month;
+    });
+
+    for(var i=0; i<sorted.length; i++){
+      var d = sorted[i];
+      html += '<tr>' +
+        '<td>' + U.esc(I.monthName(d.month)) + ' ' + d.year + '</td>' +
+        '<td class="r">' + U.fmt(d.amount) + '</td>' +
+        '<td class="r">' + U.fmt(d.paidAmount||0) + '</td>' +
+        '<td class="r">' + U.fmt(Calc.advSum(d)) + '</td>' +
+        '<td class="r" style="color:var(--red)">' + U.fmt(Calc.rebateSum(d)) + '</td>' +
+        '<td class="r" style="color:var(--red)">' + U.fmt(Calc.mealSum(d)) + '</td>' +
+        '<td class="r" style="color:var(--red)">' + U.fmt(Calc.deductionSum(d)) + '</td>' +
+        '<td class="r"><b>' + U.fmt(Calc.dueRem(d)) + '</b></td>' +
+        '</tr>';
+    }
+    html += '</tbody></table></div>';
+
+    U.$('reportContent').innerHTML = html;
+  }
+
+  function wire(){
+    U.$('reportBtn').addEventListener('click', openReport);
+    U.$('reportEmpSelect').addEventListener('change', function(){
+      renderReport(this.value);
+    });
+  }
+
+  global.Report = { wire: wire, openReport: openReport };
 
 })(window);
 
@@ -1986,23 +3006,46 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     }
   });
 
-  // ---- proof upload / fetch ----
   async function uploadProof(base64DataUrl){
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
-    var res = await fetch(API_BASE + '/api/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
-    });
-    if(!res.ok){
-      var msg = '';
-      try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
-      throw new Error('Upload failed: ' + res.status + ' ' + msg);
+
+    var lastErr = null;
+    for(var attempt = 1; attempt <= 3; attempt++){
+      try {
+        var res = await fetch(API_BASE + '/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
+        });
+
+        if(res.ok){
+          var j = await res.json();
+          if(j.ok){
+            // verify it landed
+            try {
+              var check = await fetch(API_BASE + '/api/proof/' + proofId);
+              if(check.ok){
+                console.log('✓ Upload verified:', proofId);
+                return proofId;
+              }
+              throw new Error('verify status ' + check.status);
+            } catch(ve){
+              lastErr = ve;
+            }
+          } else {
+            lastErr = new Error('server not ok');
+          }
+        } else {
+          var txt = await res.text();
+          lastErr = new Error(res.status + ' ' + txt.slice(0, 200));
+          if(res.status >= 400 && res.status < 500) break;
+        }
+      } catch(err){
+        lastErr = err;
+      }
+      if(attempt < 3) await new Promise(function(r){ setTimeout(r, 500 * attempt); });
     }
-    return proofId;
-  }
-  function proofUrl(proofId){
-    return API_BASE + '/api/proof/' + proofId;
+    throw new Error('Upload failed after 3 attempts: ' + (lastErr ? lastErr.message : 'unknown'));
   }
 
   global.Storage = {
@@ -2076,6 +3119,65 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     toast: toast,
     openModal: openModal,
     closeModal: closeModal
+  };
+
+})(window);
+
+/* utils.js — shared helpers. */
+(function(global){
+  'use strict';
+
+  function fmt(n){ return (Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2}); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+  function today(){ return new Date().toISOString().slice(0,10); }
+  function methodLabel(m){ return m === 'bank' ? '🏦 تحويل بنكي' : '💵 نقدي'; }
+
+  var toastTimer = null;
+  function toast(msg, isErr, duration){
+    document.querySelectorAll('.toast').forEach(function(x){ x.remove(); });
+    var el = document.createElement('div');
+    el.className = 'toast' + (isErr ? ' err' : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.remove(); }, duration || 2800);
+  }
+
+  function openModal(id){ $(id).classList.remove('hidden'); }
+  function closeModal(id){ $(id).classList.add('hidden'); }
+
+  // Load a proof image into an <img> with a loading indicator
+  function loadProofImage(url, imgEl, loadingEl){
+    if(!url){
+      if(imgEl) imgEl.style.display = 'none';
+      if(loadingEl){ loadingEl.textContent = 'لا توجد صورة'; loadingEl.style.display = 'block'; }
+      return;
+    }
+    if(loadingEl){ loadingEl.textContent = '⏳ جاري تحميل الصورة…'; loadingEl.style.display = 'block'; }
+    if(imgEl){ imgEl.style.display = 'none'; }
+    var img = new Image();
+    img.onload = function(){
+      if(imgEl){ imgEl.src = url; imgEl.style.display = 'block'; }
+      if(loadingEl) loadingEl.style.display = 'none';
+    };
+    img.onerror = function(){
+      if(imgEl) imgEl.style.display = 'none';
+      if(loadingEl){ loadingEl.textContent = '⚠️ فشل تحميل الصورة'; loadingEl.style.display = 'block'; }
+    };
+    img.src = url;
+  }
+
+  global.Utils = {
+    fmt: fmt, uid: uid, esc: esc, $: $, today: today,
+    methodLabel: methodLabel, toast: toast,
+    openModal: openModal, closeModal: closeModal,
+    loadProofImage: loadProofImage
   };
 
 })(window);
@@ -2484,6 +3586,8 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
           <option value="kafeel">مكفول</option>
           <option value="non">غير مكفول</option>
         </select></div>
+      <div class="field"><label>معلومات إضافية (اختياري)</label>
+        <textarea id="newEmpInfo" rows="2" placeholder="رقم الهاتف، العنوان، ملاحظات…"></textarea></div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="addEmpModal">إلغاء</button>
@@ -2590,16 +3694,26 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
   </div>
 </div>
 
-<!-- Meal deduction modal -->
 <div class="overlay hidden" id="mealModal">
   <div class="modal">
     <div class="modal-head"><h2>خصم وجبة</h2>
       <button class="modal-close" data-close="mealModal">×</button></div>
     <div class="modal-body">
       <div class="summary-bar" id="mealSummary"></div>
+      <div class="input-row" style="margin-bottom:14px">
+        <div class="field">
+          <label>سعر الوجبة (ر.س) <span style="color:var(--red)">*</span></label>
+          <input id="mealPrice" type="number" min="0" step="0.01" placeholder="0" />
+        </div>
+        <div class="field">
+          <label>نسبة الخصم %</label>
+          <input id="mealDiscount" type="number" min="0" max="100" step="1" placeholder="0" />
+        </div>
+      </div>
       <div class="field">
-        <label>المبلغ (ر.س)</label>
-        <input id="mealAmount" type="number" min="1" placeholder="0" />
+        <label>المبلغ بعد الخصم (ر.س)</label>
+        <input id="mealFinal" type="number" readonly style="background:var(--surface-3);font-weight:700" />
+        <div class="hint">يُحسب تلقائياً — ويُخصم من المستحق</div>
       </div>
       <div class="field">
         <label>التاريخ</label>
@@ -2609,19 +3723,36 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
         <label>ملاحظة (اختياري)</label>
         <input id="mealNote" placeholder="مثال: غداء — عشاء" />
       </div>
-      <div class="field">
-        <label>صورة الإثبات <span style="color:var(--red)">*</span></label>
-        <label class="file-drop" id="mealDrop">
-          <input id="mealProof" type="file" accept="image/*" />
-          <div class="ft" id="mealDropT">اختر صورة</div>
-          <div class="fs">مطلوبة</div>
-          <img id="mealPreview" class="preview-img hidden" />
-        </label>
-      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="mealModal">إلغاء</button>
       <button class="btn accent" id="confirmMealBtn">حفظ الخصم</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="deductionModal">
+  <div class="modal">
+    <div class="modal-head"><h2>خصم</h2>
+      <button class="modal-close" data-close="deductionModal">×</button></div>
+    <div class="modal-body">
+      <div class="summary-bar" id="dedSummary"></div>
+      <div class="field">
+        <label>السبب <span style="color:var(--red)">*</span></label>
+        <input id="dedReason" placeholder="مثال: كسر أداة، غرامة، إلخ" />
+      </div>
+      <div class="field">
+        <label>المبلغ (ر.س) <span style="color:var(--red)">*</span></label>
+        <input id="dedAmount" type="number" min="1" placeholder="0" />
+      </div>
+      <div class="field">
+        <label>التاريخ</label>
+        <input id="dedDate" type="date" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="deductionModal">إلغاء</button>
+      <button class="btn accent" id="confirmDedBtn">حفظ الخصم</button>
     </div>
   </div>
 </div>
@@ -2652,7 +3783,8 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
     <div class="modal-head"><h2>إثبات العملية</h2>
       <button class="modal-close" data-close="proofModal">×</button></div>
     <div class="modal-body" style="text-align:center">
-      <img id="proofViewImg" class="preview-img" style="margin:0 auto" />
+      <div id="proofLoading" style="padding:40px;color:var(--ink-3);font-size:13px">⏳ جاري تحميل الصورة…</div>
+      <img id="proofViewImg" class="preview-img" style="margin:0 auto;display:none" />
       <div id="proofMeta" style="margin-top:12px;font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;gap:4px;align-items:center"></div>
     </div>
     <div class="modal-foot"><button class="btn" data-close="proofModal">إغلاق</button></div>
@@ -2726,6 +3858,7 @@ main{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:28px 24px 80px}
 <script src="js/payments.js"></script>
 <script src="js/attendance.js"></script>
 <script src="js/meals.js"></script>
+<script src="js/deductions.js"></script>
 <script src="js/report.js"></script>
 <script src="js/app.js"></script>
 </body>

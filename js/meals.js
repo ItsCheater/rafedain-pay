@@ -10,6 +10,16 @@
   var delTimer = null;
 
   function openAdd(dataStr){
+    var required = ['mealModal','mealSummary','mealPrice','mealDiscount',
+                    'mealFinal','mealDate','mealNote'];
+    for(var i=0;i<required.length;i++){
+      if(!U.$(required[i])){
+        console.error('Meals: missing DOM element #' + required[i]);
+        U.toast('خطأ: عنصر النموذج مفقود (' + required[i] + ')', true);
+        return;
+      }
+    }
+
     var parts = dataStr.split('|');
     var empId = parts[0], dueId = parts[1];
     var DB = S.getDB();
@@ -33,7 +43,6 @@
     U.openModal('mealModal');
   }
 
-  // Recalculate final price when price or discount changes
   function recalcMeal(){
     var price = Number(U.$('mealPrice').value) || 0;
     var disc = Number(U.$('mealDiscount').value) || 0;
@@ -66,12 +75,8 @@
 
     due.meals = due.meals || [];
     due.meals.push({
-      id: U.uid(),
-      price: price,
-      discountPct: disc,
-      amount: finalAmount,   // this is what gets subtracted
-      date: date,
-      note: note,
+      id: U.uid(), price: price, discountPct: disc,
+      amount: finalAmount, date: date, note: note,
       recordedBy: DB.currentUser
     });
 
