@@ -1,7 +1,6 @@
-/* app.js — boot file. Wires everything together. */
+/* app.js — boot file. */
 (function(global){
   'use strict';
-
   var U = global.Utils;
 
   function render(){
@@ -33,13 +32,11 @@
         }
       });
     });
-
     document.querySelectorAll('.overlay').forEach(function(ov){
       ov.addEventListener('click', function(e){
         if(e.target === ov && ov.id !== 'deleteModal') ov.classList.add('hidden');
       });
     });
-
     document.addEventListener('keydown', function(e){
       if(e.key === 'Escape'){
         document.querySelectorAll('.overlay:not(.hidden)').forEach(function(ov){
@@ -61,7 +58,8 @@
     global.Employees.wire();
     global.Payments.wire();
     global.Attendance.wire();
-    if (global.Meals) global.Meals.wire();
+    if(global.Meals) global.Meals.wire();
+    if(global.Deductions) global.Deductions.wire();
     global.Report.wire();
 
     var ok = await global.Storage.init();
@@ -70,7 +68,7 @@
     var hadSession = global.Auth.autoLoginIfSessionExists();
     if(hadSession) render();
 
-    console.log('✓ App booted from API. Employees:', global.Storage.getDB().employees.length);
+    console.log('✓ App booted. Employees:', global.Storage.getDB().employees.length);
   }
 
   if(document.readyState === 'loading'){
