@@ -192,10 +192,13 @@
           var minner = '';
           for(var mi2=0; mi2<meals.length; mi2++){
             var m = meals[mi2];
+            var priceTag = '';
+            if(m.price && m.discountPct != null && m.discountPct > 0){
+              priceTag = ' <small style="opacity:.7">(' + U.fmt(m.price) + ' − ' + m.discountPct + '%)</small>';
+            }
             minner += '<span class="rebate-chip">وجبة' +
-              (m.note ? ' (' + U.esc(m.note) + ')' : '') +
+              (m.note ? ' (' + U.esc(m.note) + ')' : '') + priceTag +
               ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
-              ' <button data-view-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="عرض">👁</button>' +
               ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
               '</span> ';
           }

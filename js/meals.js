@@ -1,4 +1,4 @@
-/* meals.js — meal deductions (وجبة بدون فاتورة) per month. NO proof required. */
+/* meals.js — meal deductions with price + discount %. */
 (function(global){
   'use strict';
 
@@ -24,31 +24,54 @@
     U.$('mealSummary').innerHTML =
       '<span><span class="k">المتبقي:</span> <span class="v rem">' + U.fmt(rem) + ' ر.س</span></span>';
 
-    U.$('mealAmount').value = '';
+    U.$('mealPrice').value = '';
+    U.$('mealDiscount').value = '';
+    U.$('mealFinal').value = '';
     U.$('mealDate').value = U.today();
     U.$('mealNote').value = '';
 
     U.openModal('mealModal');
   }
 
+  // Recalculate final price when price or discount changes
+  function recalcMeal(){
+    var price = Number(U.$('mealPrice').value) || 0;
+    var disc = Number(U.$('mealDiscount').value) || 0;
+    if(disc < 0) disc = 0;
+    if(disc > 100) disc = 100;
+    var final = price - (price * disc / 100);
+    U.$('mealFinal').value = final ? final.toFixed(2) : '';
+  }
+
   function confirm(){
-    var amount = Number(U.$('mealAmount').value);
+    var price = Number(U.$('mealPrice').value) || 0;
+    var disc = Number(U.$('mealDiscount').value) || 0;
+    var finalAmount = Number(U.$('mealFinal').value) || 0;
     var date = U.$('mealDate').value;
     var note = U.$('mealNote').value.trim();
-    if(!(amount>0) || !date){ U.toast('يرجى تعبئة الحقول', true); return; }
+
+    if(!(price>0)){ U.toast('أدخل سعر الوجبة', true); return; }
+    if(disc < 0 || disc > 100){ U.toast('نسبة الخصم يجب أن تكون بين 0 و 100', true); return; }
+    if(!(finalAmount>0)){ U.toast('المبلغ بعد الخصم غير صالح', true); return; }
+    if(!date){ U.toast('أدخل التاريخ', true); return; }
 
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === ctx.empId; });
     var due = emp.dues.find(function(x){ return x.id === ctx.dueId; });
     var rem = Calc.dueRem(due);
-    if(amount > rem + 0.001){
-      U.toast('المبلغ أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
+    if(finalAmount > rem + 0.001){
+      U.toast('المبلغ بعد الخصم أكبر من المتبقي (' + U.fmt(rem) + ' ر.س)', true);
       return;
     }
 
     due.meals = due.meals || [];
     due.meals.push({
-      id: U.uid(), amount: amount, date: date, note: note,
+      id: U.uid(),
+      price: price,
+      discountPct: disc,
+      amount: finalAmount,   // this is what gets subtracted
+      date: date,
+      note: note,
       recordedBy: DB.currentUser
     });
 
@@ -72,11 +95,16 @@
 
     U.$('delTitle').textContent = 'تأكيد حذف خصم الوجبة';
     U.$('delHeadline').textContent = 'هل أنت متأكد من حذف هذا الخصم؟';
-    U.$('delDetail').innerHTML =
-      '<div>المبلغ: <b>' + U.fmt(m.amount) + ' ر.س</b></div>' +
-      '<div>التاريخ: ' + U.esc(m.date) + '</div>' +
-      (m.note ? '<div>ملاحظة: ' + U.esc(m.note) + '</div>' : '') +
-      (m.recordedBy ? '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>' : '');
+    var detail = '';
+    if(m.price && m.discountPct != null){
+      detail += '<div>السعر: <b>' + U.fmt(m.price) + ' ر.س</b></div>';
+      detail += '<div>الخصم: <b>' + m.discountPct + '%</b></div>';
+    }
+    detail += '<div>المبلغ المطبّق: <b>' + U.fmt(m.amount) + ' ر.س</b></div>';
+    detail += '<div>التاريخ: ' + U.esc(m.date) + '</div>';
+    if(m.note) detail += '<div>ملاحظة: ' + U.esc(m.note) + '</div>';
+    if(m.recordedBy) detail += '<div>سجّلها: <b>' + U.esc(S.userDisplay(m.recordedBy)) + '</b></div>';
+    U.$('delDetail').innerHTML = detail;
 
     var btn = U.$('delConfirmBtn');
     btn.disabled = true;
@@ -112,6 +140,8 @@
   }
 
   function wire(){
+    U.$('mealPrice').addEventListener('input', recalcMeal);
+    U.$('mealDiscount').addEventListener('input', recalcMeal);
     U.$('confirmMealBtn').addEventListener('click', confirm);
     U.$('delConfirmBtn').addEventListener('click', function(){
       if(delCtx) executeDelete();

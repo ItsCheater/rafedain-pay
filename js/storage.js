@@ -129,23 +129,46 @@
     }
   });
 
-  // ---- proof upload / fetch ----
   async function uploadProof(base64DataUrl){
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
-    var res = await fetch(API_BASE + '/api/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
-    });
-    if(!res.ok){
-      var msg = '';
-      try { var j = await res.json(); msg = j.error || JSON.stringify(j); } catch(e){}
-      throw new Error('Upload failed: ' + res.status + ' ' + msg);
+
+    var lastErr = null;
+    for(var attempt = 1; attempt <= 3; attempt++){
+      try {
+        var res = await fetch(API_BASE + '/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proofId: proofId, data: base64DataUrl })
+        });
+
+        if(res.ok){
+          var j = await res.json();
+          if(j.ok){
+            // verify it landed
+            try {
+              var check = await fetch(API_BASE + '/api/proof/' + proofId);
+              if(check.ok){
+                console.log('✓ Upload verified:', proofId);
+                return proofId;
+              }
+              throw new Error('verify status ' + check.status);
+            } catch(ve){
+              lastErr = ve;
+            }
+          } else {
+            lastErr = new Error('server not ok');
+          }
+        } else {
+          var txt = await res.text();
+          lastErr = new Error(res.status + ' ' + txt.slice(0, 200));
+          if(res.status >= 400 && res.status < 500) break;
+        }
+      } catch(err){
+        lastErr = err;
+      }
+      if(attempt < 3) await new Promise(function(r){ setTimeout(r, 500 * attempt); });
     }
-    return proofId;
-  }
-  function proofUrl(proofId){
-    return API_BASE + '/api/proof/' + proofId;
+    throw new Error('Upload failed after 3 attempts: ' + (lastErr ? lastErr.message : 'unknown'));
   }
 
   global.Storage = {
