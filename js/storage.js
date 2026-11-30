@@ -1,17 +1,15 @@
-/* storage.js — talks to the Cloudflare Worker API instead of localStorage.
- * Depends on: Utils. Exposes: Storage.getDB/setDB/persist/currentUser/...
- * Session ("who is logged in") is stored per-device in localStorage, NOT in the DB. */
+/* storage.js — talks to the Cloudflare Worker API.
+ * Per-device session in localStorage. Compresses images before upload. */
 (function(global){
   'use strict';
 
   var API_BASE = 'https://rafedain-api.malkyousaf29.workers.dev';
   var SESSION_KEY = 'rafedain_session_user';
 
-  // in-memory cache of the DB. Loaded once at boot, updated on every write.
   var DB = { users: [], employees: [] };
   var ready = false;
 
-  // ---- session (per-device) ----
+  // ---- session ----
   function getSessionUsername(){
     try { return localStorage.getItem(SESSION_KEY) || null; } catch(e){ return null; }
   }
@@ -22,24 +20,18 @@
     } catch(e){}
   }
 
-  // ---- core: load from server ----
+  // ---- load / save ----
   async function loadFromServer(){
     var res = await fetch(API_BASE + '/api/read');
-    if(!res.ok){
-      throw new Error('API read failed: ' + res.status);
-    }
+    if(!res.ok) throw new Error('API read failed: ' + res.status);
     var data = await res.json();
-    if(!data || !Array.isArray(data.users)){
-      throw new Error('API returned invalid data');
-    }
+    if(!data || !Array.isArray(data.users)) throw new Error('API returned invalid data');
     DB = data;
-    // drop legacy shared currentUser from the DB if present
     if('currentUser' in DB) delete DB.currentUser;
     ready = true;
     return DB;
   }
 
-  // ---- core: save to server ----
   async function saveToServer(){
     var res = await fetch(API_BASE + '/api/write', {
       method: 'POST',
@@ -53,7 +45,6 @@
     }
   }
 
-  // ---- sync persist that queues writes (debounced) ----
   var pendingTimer = null;
   var pendingPromise = null;
   function persist(){
@@ -62,9 +53,7 @@
       pendingTimer = setTimeout(function(){
         saveToServer().then(resolve).catch(function(err){
           console.error('persist failed:', err);
-          if(global.Utils && global.Utils.toast){
-            global.Utils.toast('فشل حفظ البيانات — تحقق من الاتصال', true);
-          }
+          if(global.Utils) global.Utils.toast('فشل حفظ البيانات — تحقق من الاتصال', true);
           resolve();
         });
       }, 250);
@@ -72,10 +61,9 @@
     return pendingPromise;
   }
 
-  // ---- API-compatible getters (unchanged signature) ----
+  // ---- getters ----
   function getDB(){ return DB; }
   function setDB(newDB){ DB = newDB; return persist(); }
-
   function currentUser(){
     var name = getSessionUsername();
     if(!name) return null;
@@ -84,9 +72,7 @@
     }
     return null;
   }
-  function currentUsername(){
-    return getSessionUsername();
-  }
+  function currentUsername(){ return getSessionUsername(); }
   function currentUserDisplay(){
     var u = currentUser();
     return u ? u.display : (getSessionUsername() || '');
@@ -102,21 +88,15 @@
     return persist();
   }
 
-  // ---- init: called once before the app boots ----
   async function init(){
-    try {
-      await loadFromServer();
-      return true;
-    } catch(e) {
+    try { await loadFromServer(); return true; }
+    catch(e){
       console.error('Storage init failed:', e);
-      if(global.Utils && global.Utils.toast){
-        global.Utils.toast('فشل الاتصال بالخادم — تحقق من الشبكة', true);
-      }
+      if(global.Utils) global.Utils.toast('فشل الاتصال بالخادم — تحقق من الشبكة', true);
       return false;
     }
   }
 
-  // flush on page unload so we don't lose the last write
   window.addEventListener('beforeunload', function(){
     if(pendingTimer && saveToServer){
       try {
@@ -129,8 +109,49 @@
     }
   });
 
+  // ---- image compression ----
+  // maxWidth: longest side in px. quality: 0-1 JPEG quality.
+  function compressImage(dataUrl, maxWidth, quality){
+    maxWidth = maxWidth || 1400;
+    quality = quality || 0.78;
+    return new Promise(function(resolve){
+      // already small? skip
+      if(dataUrl.length < 400 * 1024) return resolve(dataUrl);
+
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var scale = Math.min(1, maxWidth / img.width, maxWidth / img.height);
+          var w = Math.round(img.width * scale);
+          var h = Math.round(img.height * scale);
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          // white background (in case source has transparency)
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch(e) {
+          console.warn('compress failed, using original:', e);
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = function(){ resolve(dataUrl); };
+      img.src = dataUrl;
+    });
+  }
+
   // ---- proof upload / fetch ----
   async function uploadProof(base64DataUrl){
+    // compress first
+    try {
+      base64DataUrl = await compressImage(base64DataUrl);
+    } catch(e){
+      console.warn('compression failed, uploading original');
+    }
+
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
     var res = await fetch(API_BASE + '/api/upload', {
       method: 'POST',
@@ -144,6 +165,7 @@
     }
     return proofId;
   }
+
   function proofUrl(proofId){
     return API_BASE + '/api/proof/' + proofId;
   }
@@ -151,6 +173,7 @@
   global.Storage = {
     uploadProof: uploadProof,
     proofUrl: proofUrl,
+    compressImage: compressImage,
     init: init,
     getDB: getDB,
     setDB: setDB,

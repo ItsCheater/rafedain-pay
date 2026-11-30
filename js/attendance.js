@@ -152,47 +152,52 @@
     r.readAsDataURL(f);
   }
 
-  async function saveViolation(){
-    if(!fpCtx || !fpCtx.selectedDay) return;
-    var amt = Number(U.$('fpRebateAmt').value);
-    if(!(amt>0)){ U.toast('أدخل مبلغ الخصم', true); return; }
-    if(!fpProofData){ U.toast('صورة الإثبات مطلوبة', true); return; }
+async function saveViolation(){
+  if(!fpCtx || !fpCtx.selectedDay) return;
+  var amt = Number(U.$('fpRebateAmt').value);
+  if(!(amt>0)){ U.toast('أدخل مبلغ الخصم', true); return; }
+  if(!fpProofData){ U.toast('صورة الإثبات مطلوبة', true); return; }
 
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
-    var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
-    due.attendance = due.attendance || {};
+  var kind = U.$('fpKind').value;
+  var day = fpCtx.selectedDay;
+  var empId = fpCtx.empId;
+  var dueId = fpCtx.dueId;
 
-    var proofId;
-    if(fpProofData.indexOf('http') === 0){
-      // existing already-uploaded image — extract the id from the URL
-      var parts = fpProofData.split('/api/proof/');
-      proofId = parts[1] || null;
-      if(!proofId){ U.toast('خطأ في الإثبات', true); return; }
-    } else {
-      try {
-        proofId = await S.uploadProof(fpProofData);
-      } catch(err) {
-        U.toast('فشل رفع صورة الإثبات', true);
-        console.error(err);
-        return;
-      }
-    }
-
-    due.attendance[fpCtx.selectedDay] = {
-      kind: U.$('fpKind').value,
-      rebate: amt,
-      proofId: proofId,
-      recordedBy: DB.currentUser,
-      recordedAt: U.today()
-    };
-
-    S.persist();
-    U.$('fpDayPanel').classList.add('hidden');
-    renderCalendar();
-    Employees.render();
-    U.toast('تم حفظ المخالفة');
+  var proofId;
+  if(fpProofData.indexOf('http') === 0){
+    var parts = fpProofData.split('/api/proof/');
+    proofId = parts[1] || null;
+    if(!proofId){ U.toast('خطأ في الإثبات', true); return; }
+  } else {
+    proofId = fpProofData; // will upload after closing
   }
+
+  var dataUrl = (proofId && proofId.indexOf('data:') === 0) ? proofId : null;
+  if(dataUrl){
+    U.$('fpDayPanel').classList.add('hidden');
+    U.toast('جاري رفع الصورة…');
+    try {
+      proofId = await S.uploadProof(dataUrl);
+    } catch(err) {
+      U.toast('فشل رفع الصورة', true);
+      console.error(err);
+      return;
+    }
+  }
+
+  var DB = S.getDB();
+  var emp = DB.employees.find(function(x){ return x.id === empId; });
+  var due = emp.dues.find(function(x){ return x.id === dueId; });
+  due.attendance = due.attendance || {};
+  due.attendance[day] = {
+    kind: kind, rebate: amt, proofId: proofId,
+    recordedBy: DB.currentUser, recordedAt: U.today()
+  };
+  S.persist();
+  renderCalendar();
+  Employees.render();
+  U.toast('تم حفظ المخالفة ✓');
+}
 
   function removeViolation(){
     if(!fpCtx || !fpCtx.selectedDay) return;
