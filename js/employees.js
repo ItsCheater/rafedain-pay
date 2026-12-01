@@ -61,6 +61,7 @@
     U.countUp(U.$('statAdv'), sumAdv);
 
     var list = DB.employees.filter(function(e){ return e.name.toLowerCase().indexOf(search) >= 0; });
+        list.sort(function(a,b){ return (b.salary||0) - (a.salary||0); });
     list = list.filter(function(e){
       var tt = empTotals(e);
       if(filter === 'due') return tt.remaining > 0;
