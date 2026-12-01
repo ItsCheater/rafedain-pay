@@ -64,6 +64,7 @@
   </main>
 </div>
 
+<!-- ADD / EDIT EMPLOYEE -->
 <div class="overlay hidden" id="addEmpModal">
   <div class="modal">
     <div class="modal-head"><h2 id="empModalTitle">موظف جديد</h2>
@@ -77,12 +78,6 @@
           <option value="kafeel">مكفول</option>
           <option value="non">غير مكفول</option>
         </select></div>
-      <div class="field"><label>تاريخ بداية العمل (اختياري)</label>
-        <input id="newEmpStartDate" type="date" />
-        <div class="fs" style="font-size:11px;color:var(--ink-3);margin-top:4px">
-          إذا بدأ في منتصف الشهر سيتم احتساب أول راتب بنسبة أيام العمل.
-        </div>
-      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="addEmpModal">إلغاء</button>
@@ -91,21 +86,28 @@
   </div>
 </div>
 
+<!-- ADD / EDIT DUE (MONTH) -->
 <div class="overlay hidden" id="addDueModal">
   <div class="modal">
-    <div class="modal-head"><h2>إضافة مستحق شهري</h2>
+    <div class="modal-head"><h2 id="dueModalTitle">إضافة مستحق شهري</h2>
       <button class="modal-close" data-close="addDueModal">×</button></div>
     <div class="modal-body">
       <div class="input-row" style="margin-bottom:14px">
         <div class="field"><label>الشهر</label><select id="dueMonth"></select></div>
         <div class="field"><label>السنة</label><input id="dueYear" type="number" /></div>
       </div>
-      <div class="field"><label>مبلغ الراتب</label><input id="dueAmount" type="number" min="0" /></div>
+      <div class="field">
+        <label>بدأ العمل من يوم <span style="color:var(--ink-3);font-weight:400">(1 = من أول الشهر — راتب كامل)</span></label>
+        <input id="dueStartDay" type="number" min="1" max="31" value="1" />
+      </div>
       <div id="dueProrateHint" class="hidden" style="margin:-6px 0 12px;font-size:12px;
         color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber-line);
         border-radius:7px;padding:8px 10px;font-weight:600"></div>
-      <div class="field"><label>سلفة مخصومة (اختياري)</label>
-        <input id="dueAdvance" type="number" min="0" placeholder="0" /></div>
+      <div class="field"><label>مبلغ الراتب</label><input id="dueAmount" type="number" min="0" /></div>
+      <div class="field" id="dueAdvanceField">
+        <label>سلفة مخصومة (اختياري)</label>
+        <input id="dueAdvance" type="number" min="0" placeholder="0" />
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="addDueModal">إلغاء</button>
