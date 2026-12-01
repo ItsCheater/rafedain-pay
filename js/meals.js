@@ -1,4 +1,4 @@
-/* meals.js — meal deductions (وجبة بدون فاتورة) per month. */
+/* meals.js — meal deductions per month. */
 (function(global){
   'use strict';
 
@@ -6,7 +6,8 @@
   var S = global.Storage;
 
   var ctx = null;
-  var proofData = null;
+  var proofBlob = null;
+  var proofPreview = null;
   var delCtx = null;
   var delTimer = null;
 
@@ -20,7 +21,8 @@
     if(!due) return;
 
     ctx = {empId: empId, dueId: dueId};
-    proofData = null;
+    proofBlob = null;
+    proofPreview = null;
 
     var rem = Calc.dueRem(due);
     U.$('mealSummary').innerHTML =
@@ -37,23 +39,21 @@
     U.$('mealDropT').textContent = 'اختر صورة';
 
     U.openModal('mealModal');
+    setTimeout(function(){ var el = U.$('mealAmount'); if (el) el.focus(); }, 80);
   }
 
-  function onProofChange(e){
+  async function onProofChange(e){
     var f = e.target.files[0]; if(!f) return;
-    var r = new FileReader();
-    r.onload = function(ev){
-      proofData = ev.target.result;
-      var img = U.$('mealPreview');
-      img.src = proofData; img.classList.remove('hidden');
-      U.$('mealDrop').classList.add('has-file');
-      U.$('mealDropT').textContent = f.name;
-    };
-    r.readAsDataURL(f);
+    var out = await global.ImageUtil.compressImage(f, { maxDim: 1280, quality: 0.75 });
+    proofBlob = out.blob;
+    proofPreview = out.dataUrl;
+    var img = U.$('mealPreview');
+    img.src = proofPreview; img.classList.remove('hidden');
+    U.$('mealDrop').classList.add('has-file');
+    U.$('mealDropT').textContent = f.name;
   }
 
   async function confirm(){
-    if(!proofData){ U.toast('يجب إرفاق صورة الإثبات', true); return; }
     var amount = Number(U.$('mealAmount').value);
     var date = U.$('mealDate').value;
     var note = U.$('mealNote').value.trim();
@@ -68,26 +68,30 @@
       return;
     }
 
-    var proofId;
-    try {
-      proofId = await S.uploadProof(proofData);
-    } catch(err) {
-      U.toast('فشل رفع صورة الإثبات', true);
-      console.error(err);
-      return;
-    }
+    U.withSaveFeedback('تم حفظ خصم الوجبة', async function(){
+      var proofId = null;
+      if (proofBlob){
+        try { proofId = await S.uploadProof(proofBlob); }
+        catch(err){
+          U.toast('فشل رفع صورة الإثبات', true);
+          console.error(err);
+          throw err;
+        }
+      }
 
-    due.meals = due.meals || [];
-    due.meals.push({
-      id: U.uid(), amount: amount, date: date, note: note,
-      proofId: proofId, recordedBy: DB.currentUser
+      due.meals = due.meals || [];
+      due.meals.push({
+        id: U.uid(), amount: amount, date: date, note: note,
+        proofId: proofId, recordedBy: DB.currentUser
+      });
+
+      proofBlob = null; proofPreview = null;
+      await S.persist();
+      U.closeModal('mealModal');
+      Employees.render();
+      var card = document.querySelector('.emp-card[data-emp="' + emp.id + '"]');
+      if (card) U.flash(card);
     });
-
-    proofData = null;
-    S.persist();
-    U.closeModal('mealModal');
-    Employees.render();
-    U.toast('تم حفظ خصم الوجبة');
   }
 
   function viewProof(dataStr){
@@ -101,7 +105,7 @@
     if(!m) return;
 
     var img = U.$('proofViewImg');
-    var src = m.proofId ? S.proofUrl(m.proofId) : null;
+    var src = m.proofId ? S.proofUrl(m.proofId) : (m.proof || null);
     if(src){ img.src = src; img.style.display = 'block'; }
     else { img.removeAttribute('src'); img.style.display = 'none'; }
     U.$('proofMeta').innerHTML =
@@ -143,9 +147,7 @@
         clearInterval(delTimer); delTimer = null;
         btn.disabled = false;
         btn.textContent = 'تأكيد الحذف';
-      } else {
-        btn.textContent = 'انتظر ' + remaining + ' ثانية…';
-      }
+      } else btn.textContent = 'انتظر ' + remaining + ' ثانية…';
     }, 1000);
 
     U.openModal('deleteModal');
@@ -157,12 +159,15 @@
     var emp = DB.employees.find(function(x){ return x.id === delCtx.empId; });
     var due = emp.dues.find(function(x){ return x.id === delCtx.dueId; });
     due.meals = (due.meals||[]).filter(function(m){ return m.id !== delCtx.mealId; });
-    delCtx = null;
-    if(delTimer){ clearInterval(delTimer); delTimer = null; }
-    U.closeModal('deleteModal');
-    S.persist();
-    Employees.render();
-    U.toast('تم حذف خصم الوجبة');
+
+    U.withSaveFeedback('تم حذف خصم الوجبة', function(){
+      return S.persist().then(function(){
+        delCtx = null;
+        if(delTimer){ clearInterval(delTimer); delTimer = null; }
+        U.closeModal('deleteModal');
+        Employees.render();
+      });
+    });
   }
 
   function wire(){
@@ -171,6 +176,7 @@
     U.$('delConfirmBtn').addEventListener('click', function(){
       if(delCtx) executeDelete();
     });
+    U.$('mealAmount').addEventListener('keydown', function(e){ if (e.key === 'Enter') confirm(); });
   }
 
   global.Meals = {
