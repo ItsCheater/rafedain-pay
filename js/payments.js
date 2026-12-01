@@ -104,8 +104,7 @@
       return;
     }
 
-    var btn = U.$('confirmPayBtn');
-    U.withBusy(btn, 'جارٍ الحفظ…', async function(){
+    U.withSaveFeedback('تم تسجيل الدفع', async function(){
       var proofId = null;
       if (payProofBlob){
         try { proofId = await S.uploadProof(payProofBlob); }
@@ -127,9 +126,6 @@
       await S.persist();
       U.closeModal('payModal');
       Employees.render();
-      U.successPopup('تم تسجيل الدفع');
-      var card = document.querySelector('.emp-card[data-emp="' + emp.id + '"]');
-      if (card) U.flash(card.querySelector('.pay-chip:last-of-type') || card);
     });
   }
 

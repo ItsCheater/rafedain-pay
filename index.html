@@ -64,7 +64,6 @@
   </main>
 </div>
 
-<!-- ADD / EDIT EMPLOYEE -->
 <div class="overlay hidden" id="addEmpModal">
   <div class="modal">
     <div class="modal-head"><h2 id="empModalTitle">موظف جديد</h2>
@@ -86,7 +85,6 @@
   </div>
 </div>
 
-<!-- ADD / EDIT DUE (MONTH) -->
 <div class="overlay hidden" id="addDueModal">
   <div class="modal">
     <div class="modal-head"><h2 id="dueModalTitle">إضافة مستحق شهري</h2>
@@ -113,6 +111,16 @@
       <button class="btn" data-close="addDueModal">إلغاء</button>
       <button class="btn primary" id="saveDueBtn">حفظ</button>
     </div>
+  </div>
+</div>
+
+<!-- DUE INFO -->
+<div class="overlay hidden" id="dueInfoModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><h2 id="dueInfoTitle">معلومات</h2>
+      <button class="modal-close" data-close="dueInfoModal">×</button></div>
+    <div class="modal-body"><div id="dueInfoContent"></div></div>
+    <div class="modal-foot"><button class="btn" data-close="dueInfoModal">إغلاق</button></div>
   </div>
 </div>
 
@@ -200,18 +208,9 @@
       <button class="modal-close" data-close="mealModal">×</button></div>
     <div class="modal-body">
       <div class="summary-bar" id="mealSummary"></div>
-      <div class="field">
-        <label>المبلغ (ر.س)</label>
-        <input id="mealAmount" type="number" min="1" placeholder="0" />
-      </div>
-      <div class="field">
-        <label>التاريخ</label>
-        <input id="mealDate" type="date" />
-      </div>
-      <div class="field">
-        <label>ملاحظة (اختياري)</label>
-        <input id="mealNote" placeholder="مثال: غداء — عشاء" />
-      </div>
+      <div class="field"><label>المبلغ (ر.س)</label><input id="mealAmount" type="number" min="1" placeholder="0" /></div>
+      <div class="field"><label>التاريخ</label><input id="mealDate" type="date" /></div>
+      <div class="field"><label>ملاحظة (اختياري)</label><input id="mealNote" placeholder="مثال: غداء — عشاء" /></div>
       <div class="field">
         <label>صورة الإثبات (اختياري)</label>
         <label class="file-drop" id="mealDrop">
