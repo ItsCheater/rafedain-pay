@@ -202,13 +202,25 @@
   </div>
 </div>
 
+<!-- MEAL (with employee discount %) -->
 <div class="overlay hidden" id="mealModal">
   <div class="modal">
     <div class="modal-head"><h2>خصم وجبة</h2>
       <button class="modal-close" data-close="mealModal">×</button></div>
     <div class="modal-body">
       <div class="summary-bar" id="mealSummary"></div>
-      <div class="field"><label>المبلغ (ر.س)</label><input id="mealAmount" type="number" min="1" placeholder="0" /></div>
+      <div class="input-row" style="margin-bottom:14px">
+        <div class="field"><label>المبلغ الإجمالي (ر.س)</label>
+          <input id="mealAmount" type="number" min="1" placeholder="0" /></div>
+        <div class="field"><label>خصم الموظف (%)</label>
+          <input id="mealDiscount" type="number" min="0" max="100" value="30" /></div>
+      </div>
+      <div class="adv-preview" id="mealCalcBox" style="grid-template-columns:1fr 1fr">
+        <span class="k">المبلغ</span><span class="v" id="mealBaseV">0</span>
+        <span class="k">الخصم</span><span class="v" style="color:var(--red)" id="mealDiscV">0</span>
+        <div class="row-after"><span>يُخصم من الراتب</span><span class="after-txt" id="mealPayV">0</span></div>
+        <div class="err-msg hidden" id="mealErr"></div>
+      </div>
       <div class="field"><label>التاريخ</label><input id="mealDate" type="date" /></div>
       <div class="field"><label>ملاحظة (اختياري)</label><input id="mealNote" placeholder="مثال: غداء — عشاء" /></div>
       <div class="field">
@@ -333,7 +345,6 @@
 <script src="js/report.js"></script>
 <script src="js/app.js"></script>
 <script>
-  // Init theme ASAP (before render) to avoid flash
   if (window.Theme) window.Theme.init();
 </script>
 </body>

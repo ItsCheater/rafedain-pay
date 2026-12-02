@@ -7,10 +7,17 @@
   var S = global.Storage;
   var MONTHS = I.months;
 
-  /* ---------- calc ---------- */
   function advSum(d){ if(!d.advances) return 0; var s=0; for(var i=0;i<d.advances.length;i++) s+=d.advances[i].amount; return s; }
   function rebateSum(d){ if(!d.attendance) return 0; var s=0; for(var k in d.attendance){ if(d.attendance[k]&&d.attendance[k].rebate) s+=d.attendance[k].rebate; } return s; }
-  function mealSum(d){ if(!d.meals) return 0; var s=0; for(var i=0;i<d.meals.length;i++) s+=d.meals[i].amount; return s; }
+  function mealSum(d){
+    if(!d.meals) return 0;
+    var s = 0;
+    for(var i=0;i<d.meals.length;i++){
+      var m = d.meals[i];
+      s += (m && m.paidAmount != null) ? Number(m.paidAmount) : (Number(m.amount)||0);
+    }
+    return s;
+  }
   function dueRem(d){ return Math.max(0, d.amount - (d.paidAmount||0) - advSum(d) - rebateSum(d) - mealSum(d)); }
 
   function empTotals(emp){
@@ -42,7 +49,7 @@
                   dueRem: dueRem, empTotals: empTotals, proratedAmount: proratedAmount };
 
   var empEditId = null;
-  var dueCtx = null; // { empId, editDueId|null }
+  var dueCtx = null;
 
   /* ---------- render ---------- */
   function render(){
@@ -171,9 +178,10 @@
           var minner = '';
           for(var mi2=0; mi2<meals.length; mi2++){
             var m = meals[mi2];
+            var paidM = (m && m.paidAmount != null) ? Number(m.paidAmount) : (Number(m.amount)||0);
             minner += '<span class="rebate-chip">وجبة' +
               (m.note ? ' (' + U.esc(m.note) + ')' : '') +
-              ' <b>' + U.fmt(m.amount) + ' ر.س</b> — ' + U.esc(m.date) +
+              ' <b>' + U.fmt(paidM) + ' ر.س</b> — ' + U.esc(m.date) +
               ' <button data-view-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="عرض">👁</button>' +
               ' <button data-del-meal="' + emp.id + '|' + d.id + '|' + m.id + '" title="حذف">×</button>' +
               '</span> ';
@@ -253,7 +261,6 @@
     container.innerHTML = html;
   }
 
-  /* ---------- employee add/edit ---------- */
   function openAddEmployee(){
     empEditId = null;
     U.$('empModalTitle').textContent = 'موظف جديد';
@@ -297,7 +304,6 @@
     empEditId = null;
   }
 
-  /* ---------- due add/edit/delete/info ---------- */
   function fillMonthSelect(selected){
     var sel = U.$('dueMonth');
     sel.innerHTML = MONTHS.map(function(m,i){
@@ -306,7 +312,6 @@
     if (selected) sel.value = selected;
   }
 
-  /* Strong recalc: reads values, sets amount, updates hint. Called on every input. */
   function recalcDueAmount(){
     if (!dueCtx) return;
     var DB = S.getDB();
@@ -494,7 +499,6 @@
     U.openModal('dueInfoModal');
   }
 
-  /* ---------- delete employee ---------- */
   function deleteEmployee(id){
     var DB = S.getDB();
     var emp = DB.employees.find(function(x){ return x.id === id; });
@@ -507,13 +511,11 @@
     });
   }
 
-  /* ---------- wire ---------- */
   function wire(){
     U.$('addEmpBtn').addEventListener('click', openAddEmployee);
     U.$('saveEmpBtn').addEventListener('click', saveEmployee);
     U.$('saveDueBtn').addEventListener('click', saveDue);
 
-    // recalc on every input on those three fields (input+change+keyup for safety)
     ['dueStartDay','dueMonth','dueYear'].forEach(function(id){
       var el = U.$(id);
       if (!el) return;
@@ -525,7 +527,6 @@
     U.$('searchInput').addEventListener('input', render);
     U.$('filterSelect').addEventListener('change', render);
 
-    // delete-confirm global callback
     U.$('delConfirmBtn').addEventListener('click', function(){
       if (window.__dueDelCb){ window.__dueDelCb(); window.__dueDelCb = null; }
     });
