@@ -1,4 +1,4 @@
-/* utils.js — shared helpers, global save popup. */
+/* utils.js — shared helpers, save popup, viewer guard. */
 (function(global){
   'use strict';
 
@@ -22,7 +22,7 @@
     setTimeout(function(){ el.remove(); }, 2800);
   }
 
-  /* ---------- GLOBAL save popup: loading → check ---------- */
+  /* ---------- SAVE POPUP ---------- */
   var savePopupEl = null;
   function getSavePopup(){
     if (savePopupEl) return savePopupEl;
@@ -67,7 +67,6 @@
     });
   }
 
-  /* Wraps an async save fn: loading shown → fn runs → check shown → resolves */
   async function withSaveFeedback(msg, fn){
     showLoading();
     try {
@@ -75,7 +74,6 @@
       await showDone(msg || 'تم الحفظ بنجاح');
       return r;
     } catch (e) {
-      // hide loading on error, show error toast
       var el = getSavePopup();
       el.classList.remove('show');
       el.classList.remove('done');
@@ -84,7 +82,40 @@
     }
   }
 
-  /* ---------- per-button busy (kept for internal use) ---------- */
+  /* ---------- BLOCKED POPUP (viewer) ---------- */
+  var blockedEl = null;
+  function getBlockedPopup(){
+    if (blockedEl) return blockedEl;
+    blockedEl = document.createElement('div');
+    blockedEl.className = 'blocked-pop';
+    blockedEl.innerHTML =
+      '<div class="bp-card">' +
+        '<div class="bp-circle">' +
+          '<svg viewBox="0 0 52 52" class="bp-x" aria-hidden="true">' +
+            '<circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
+            '<path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M16 16 L36 36 M36 16 L16 36"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="bp-label">لا يمكنك تعديل هذه الصفحة</div>' +
+      '</div>';
+    document.body.appendChild(blockedEl);
+    return blockedEl;
+  }
+  function blockedPopup(){
+    var el = getBlockedPopup();
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    // shake card
+    var card = el.querySelector('.bp-card');
+    if (card) {
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+    }
+    setTimeout(function(){ el.classList.remove('show'); }, 1600);
+  }
+
   function withBusy(btn, label, fn){
     if (!btn) return fn();
     var prev = btn.innerHTML;
@@ -144,20 +175,77 @@
     setTimeout(function(){ m.classList.add('hidden'); }, 180);
   }
 
-  /* legacy successPopup — still used by a couple of spots; alias to showDone */
   function successPopup(msg){
     showLoading();
     setTimeout(function(){ showDone(msg || 'تم الحفظ بنجاح'); }, 100);
+  }
+
+  /* ---------- viewer guard: intercept clicks globally ----------
+   * Any element (button) with data-* mutation attributes, or that is inside an
+   * action area, gets blocked when the current user is a viewer.
+   * We check at click time so it works with dynamically rendered buttons. */
+  var MUTATION_ATTRS = [
+    'data-add-due','data-edit-due','data-del-due','data-edit-emp','data-del-emp',
+    'data-add-meal','data-del-meal','data-add-adv','data-del-adv','data-del-pay',
+    'data-pay','data-add-emp-btn','data-save-emp-btn','data-save-due-btn',
+    'data-confirm-pay-btn','data-confirm-adv-btn','data-confirm-meal-btn',
+    'data-fp-save-violation','data-fp-remove-violation','data-del-confirm-btn',
+    'data-save-violation','data-remove-violation'
+  ];
+  var MUTATION_IDS = [
+    'addEmpBtn','saveEmpBtn','saveDueBtn','confirmPayBtn','confirmAdvBtn',
+    'confirmMealBtn','fpSaveViolation','fpRemoveViolation','delConfirmBtn',
+    'delCancelBtn'
+  ];
+
+  function isMutationTarget(el){
+    if (!el) return false;
+    // walk up to find button
+    var node = el;
+    for (var i=0; i<5 && node; i++){
+      if (node.tagName === 'BUTTON'){
+        if (node.id && MUTATION_IDS.indexOf(node.id) >= 0) return true;
+        for (var j=0; j<MUTATION_ATTRS.length; j++){
+          if (node.hasAttribute(MUTATION_ATTRS[j])) return true;
+        }
+        // buttons inside .emp-foot .actions, .month-row .acts, .modal-foot are all mutations
+        if (node.closest && (
+          node.closest('.emp-foot .actions') ||
+          node.closest('.month-row .acts') ||
+          node.closest('.modal-foot') ||
+          node.closest('.fp-wrap')
+        )) return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function installViewerGuard(){
+    if (!global.Storage || typeof global.Storage.isViewer !== 'function') return;
+    document.addEventListener('click', function(e){
+      if (!global.Storage.isViewer()) return;
+      var el = e.target;
+      if (!el) return;
+      if (isMutationTarget(el)){
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        blockedPopup();
+      }
+    }, true); // capture phase so it blocks before handlers
   }
 
   global.Utils = {
     fmt: fmt, uid: uid, esc: esc, $: $, today: today,
     methodLabel: methodLabel, toast: toast,
     successPopup: successPopup,
+    blockedPopup: blockedPopup,
     withSaveFeedback: withSaveFeedback,
     withBusy: withBusy,
     countUp: countUp, flash: flash,
-    openModal: openModal, closeModal: closeModal
+    openModal: openModal, closeModal: closeModal,
+    installViewerGuard: installViewerGuard
   };
 
 })(window);

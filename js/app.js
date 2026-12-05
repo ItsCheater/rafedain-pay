@@ -1,4 +1,4 @@
-/* app.js — boot file. Wires everything together. */
+/* app.js — boot file. */
 (function(global){
   'use strict';
 
@@ -66,6 +66,9 @@
 
     var ok = await global.Storage.init();
     if(!ok) return;
+
+    // Install viewer guard AFTER Storage is ready so isViewer() works
+    U.installViewerGuard();
 
     var hadSession = global.Auth.autoLoginIfSessionExists();
     if(hadSession) render();

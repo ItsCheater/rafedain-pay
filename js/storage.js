@@ -42,7 +42,6 @@
     }
   }
 
-  /* ---------- persist with dedupe + awaitable promise ---------- */
   var pendingTimer = null;
   var pendingResolvers = [];
   var pendingPromise = null;
@@ -61,7 +60,6 @@
 
     pendingTimer = setTimeout(async function(){
       pendingTimer = null;
-      // if a write is already in-flight, wait then try again
       while (inFlight){
         await new Promise(function(r){ setTimeout(r, 50); });
       }
@@ -116,6 +114,10 @@
     }
     return username;
   }
+  function isViewer(){
+    var u = currentUser();
+    return !!(u && u.role === 'viewer');
+  }
   function reset(){
     DB = { users: [], employees: [] };
     return persist();
@@ -146,7 +148,6 @@
     }
   });
 
-  /* ---------- proof upload ---------- */
   async function uploadProof(blobOrDataUrl){
     var proofId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
 
@@ -163,7 +164,6 @@
       return proofId;
     }
 
-    // legacy dataURL fallback
     var res2 = await fetch(API_BASE + '/api/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -188,6 +188,7 @@
     currentUsername: currentUsername,
     currentUserDisplay: currentUserDisplay,
     userDisplay: userDisplay,
+    isViewer: isViewer,
     setSession: setSessionUsername,
     getSession: getSessionUsername,
     reset: reset,
