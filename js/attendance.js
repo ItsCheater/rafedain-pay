@@ -1,234 +1,259 @@
-/* attendance.js — fingerprint/attendance calendar per employee. */
-(function(global){
+/* attendance.js — team-wide heatmap, per-employee breakdown, day-click detail. */
+(function (global) {
   'use strict';
 
   var U = global.Utils;
   var I = global.I18n;
   var S = global.Storage;
+  var D = global.Domain;
+  var UI = global.UI;
 
-  var fpCtx = null;
-  var fpProofBlob = null;
-  var fpProofPreview = null;
+  function render(view, ctx) {
+    var db = ctx.db;
+    var period = ctx.period;
+    var summary = D.attendanceSummary(db, period);
+    var dim = new Date(period.year, period.month, 0).getDate();
+    var now = new Date();
+    var isCurrentMonth = now.getFullYear() === period.year && now.getMonth() + 1 === period.month;
 
-  function open(empId){
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === empId; });
-    if(!emp) return;
+    var html = '<div class="att-stats">' +
+      '<div class="att-stat due"><div class="as-lbl">' + UI.icon('fingerprint', 12) + ' إجمالي المخالفات</div>' +
+        '<div class="as-val"><span class="v" data-count="' + summary.violations + '" data-decimals="0">0</span></div></div>' +
+      '<div class="att-stat brand"><div class="as-lbl">' + UI.icon('receipt', 12) + ' مجموع الخصم</div>' +
+        '<div class="as-val"><span class="v" data-count="' + summary.total + '">0</span><span class="u">ر.س</span></div></div>' +
+      '<div class="att-stat adv"><div class="as-lbl">' + UI.icon('users', 12) + ' موظفون متأثرون</div>' +
+        '<div class="as-val"><span class="v" data-count="' + summary.employees + '" data-decimals="0">0</span></div></div>' +
+      '<div class="att-stat"><div class="as-lbl">' + UI.icon('calendar-x', 12) + ' أكثر يوم</div>' +
+        '<div class="as-val"><span class="v" style="font-size:16px">' + (summary.worstDay ? 'يوم ' + summary.worstDay.day : '—') + '</span></div></div>' +
+    '</div>';
 
-    // silently auto-create the current-month due if none exists
-    if(!emp.dues.length){
-      var now = new Date();
-      var month = now.getMonth() + 1;
-      var year = now.getFullYear();
-      var amount = Calc.proratedAmount(emp.salary, emp.startDate, month, year);
-      emp.dues.push({
-        id: U.uid(), month: month, year: year, amount: amount,
-        paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: []
-      });
-      S.persist();
+    html += '<div class="att-grid">' +
+      '<div class="att-col">' + heatmap(db, period, summary, dim, isCurrentMonth) + '</div>' +
+      '<div class="att-col">' + topOffenders(summary) + dayDistribution(summary, dim) + '</div>' +
+    '</div>';
+
+    view.innerHTML = html;
+    wire(view, db, period);
+  }
+
+  function heatmap(db, period, summary, dim, isCurrentMonth) {
+    var today = isCurrentMonth ? new Date().getDate() : 0;
+    var weekend = { 5: true };
+
+    var header = '';
+    for (var d = 1; d <= dim; d++) {
+      var dow = new Date(period.year, period.month - 1, d).getDay();
+      header += '<div class="heat-dow' + (weekend[dow] ? ' weekend' : '') + '">' + d + '</div>';
     }
 
-    var sorted = emp.dues.slice().sort(function(a,b){
-      if(b.year !== a.year) return b.year - a.year;
-      return b.month - a.month;
+    var rows = '';
+    var employeesInPeriod = db.employees.filter(function (emp) {
+      return !!D.findDue(emp, period);
     });
-    var due = sorted[0];
 
-    fpCtx = {
-      empId: empId, dueId: due.id, month: due.month, year: due.year,
-      editing: false, selectedDay: null
-    };
+    employeesInPeriod.forEach(function (emp) {
+      var due = D.findDue(emp, period);
+      var att = due.attendance || {};
+      var total = 0;
+      for (var k in att) if (att[k] && att[k].rebate > 0) total += Number(att[k].rebate) || 0;
 
-    U.$('fpTitle').textContent = 'تقرير البصمة — ' + emp.name + ' — ' +
-      I.monthName(due.month) + ' ' + due.year;
-    U.$('fpDayPanel').classList.add('hidden');
-    renderCalendar();
-    U.openModal('fpModal');
-  }
-
-  function renderCalendar(){
-    if(!fpCtx) return;
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
-    if(!emp) return;
-    var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
-    if(!due) return;
-
-    var daysInMonth = new Date(due.year, due.month, 0).getDate();
-    var att = due.attendance || {};
-    var violations = 0, totalRebate = 0;
-    for(var k in att){
-      if(att[k] && att[k].rebate > 0){ violations++; totalRebate += att[k].rebate; }
-    }
-
-    U.$('fpSummary').innerHTML =
-      '<span><span class="k">الشهر:</span> <span class="v">' +
-        I.monthName(due.month) + ' ' + due.year + '</span></span>' +
-      '<span><span class="k">المخالفات:</span> <span class="v ' +
-        (violations ? 'rem' : '') + '">' + violations + '</span></span>' +
-      '<span><span class="k">مجموع الخصم:</span> <span class="v rem">' +
-        U.fmt(totalRebate) + ' ر.س</span></span>';
-
-    var html = '<div class="cal-grid">';
-    for(var dw=0; dw<I.dows.length; dw++){
-      html += '<div class="cal-dow">' + U.esc(I.dows[dw]) + '</div>';
-    }
-    var firstDow = new Date(due.year, due.month-1, 1).getDay();
-    for(var b=0; b<firstDow; b++){ html += '<div class="cal-cell blank"></div>'; }
-
-    for(var day=1; day<=daysInMonth; day++){
-      var v = att[day];
-      var cls = 'ok', tag = '✓';
-      if(v && v.rebate > 0){ cls = 'late'; tag = U.fmt(v.rebate); }
-      var clickable = fpCtx.editing ? ' clickable' : '';
-      html += '<div class="cal-cell ' + cls + clickable + '" data-fp-day="' + day + '">' +
-        '<span class="daynum">' + day + '</span>' +
-        (cls === 'late' ? '<span class="tag">خصم ' + tag + '</span>'
-                        : '<span class="tag">' + tag + '</span>') +
-        '</div>';
-    }
-    html += '</div>';
-    html += '<div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">' +
-      (fpCtx.editing
-        ? '<button class="btn sm primary" id="fpDoneEdit">تم التعديل</button>'
-        : '<button class="btn sm primary" id="fpStartEdit">تعديل الأيام</button>') +
-      '</div>';
-    U.$('fpCalWrap').innerHTML = html;
-
-    var startBtn = U.$('fpStartEdit');
-    if(startBtn) startBtn.addEventListener('click', function(){ fpCtx.editing = true; renderCalendar(); });
-    var doneBtn = U.$('fpDoneEdit');
-    if(doneBtn) doneBtn.addEventListener('click', function(){ fpCtx.editing = false; renderCalendar(); });
-
-    U.$('fpCalWrap').querySelectorAll('[data-fp-day]').forEach(function(cell){
-      cell.addEventListener('click', function(){
-        if(!fpCtx.editing) return;
-        openDayPanel(Number(cell.dataset.fpDay));
-      });
-    });
-  }
-
-  function openDayPanel(day){
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
-    var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
-    var att = due.attendance || {};
-    var v = att[day];
-
-    fpCtx.selectedDay = day;
-    fpProofBlob = null;
-    fpProofPreview = v && v.proofId ? S.proofUrl(v.proofId) : null;
-
-    var info = v
-      ? '<div class="row"><span class="k">النوع:</span><b>' +
-          (v.kind === 'checkin' ? 'تأخير دخول'
-            : v.kind === 'checkout' ? 'تأخير خروج' : 'غياب') + '</b></div>' +
-        '<div class="row"><span class="k">الخصم:</span><b>' + U.fmt(v.rebate) + ' ر.س</b></div>' +
-        '<div class="row"><span class="k">سجّلها:</span><b>' +
-          U.esc(S.userDisplay(v.recordedBy || DB.currentUser)) + '</b></div>'
-      : '<div class="row"><span class="k">اليوم:</span><b>' + day + ' — حاضر</b></div>';
-
-    U.$('fpDayDetail').innerHTML =
-      '<div style="font-weight:700;margin-bottom:4px">اليوم ' + day + '</div>' + info;
-
-    U.$('fpRebateAmt').value = v ? v.rebate : '';
-    U.$('fpKind').value = v ? v.kind : 'checkin';
-    U.$('fpProof').value = '';
-
-    var prev = U.$('fpProofPreview');
-    if(fpProofPreview){
-      prev.src = fpProofPreview; prev.classList.remove('hidden');
-      U.$('fpProofT').textContent = 'إثبات موجود';
-    } else {
-      prev.src = ''; prev.classList.add('hidden');
-      U.$('fpProofT').textContent = 'اختر صورة';
-    }
-    U.$('fpProofDrop').classList.toggle('has-file', !!fpProofPreview);
-    U.$('fpRemoveViolation').classList.toggle('hidden', !v);
-    U.$('fpDayPanel').classList.remove('hidden');
-    setTimeout(function(){ var el = U.$('fpRebateAmt'); if (el) el.focus(); }, 60);
-  }
-
-  async function onFpProofChange(e){
-    var f = e.target.files[0]; if(!f) return;
-    var out = await global.ImageUtil.compressImage(f, { maxDim: 1280, quality: 0.75 });
-    fpProofBlob = out.blob;
-    fpProofPreview = out.dataUrl;
-    var img = U.$('fpProofPreview');
-    img.src = fpProofPreview; img.classList.remove('hidden');
-    U.$('fpProofDrop').classList.add('has-file');
-    U.$('fpProofT').textContent = f.name;
-  }
-
-  async function saveViolation(){
-    if(!fpCtx || !fpCtx.selectedDay) return;
-    var amt = Number(U.$('fpRebateAmt').value);
-    if(!(amt>0)){ U.toast('أدخل مبلغ الخصم', true); return; }
-
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
-    var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
-    due.attendance = due.attendance || {};
-
-    var btn = U.$('fpSaveViolation');
-    U.withBusy(btn, 'جارٍ الحفظ…', async function(){
-      var proofId = null;
-      if (fpProofBlob){
-        try { proofId = await S.uploadProof(fpProofBlob); }
-        catch(err) {
-          U.toast('فشل رفع صورة الإثبات', true);
-          console.error(err);
-          return;
+      var cells = '';
+      for (var day = 1; day <= dim; day++) {
+        var rec = att[day];
+        var cls = 'hc';
+        if (rec && rec.rebate > 0) {
+          cls += ' s' + D.severity(rec.rebate);
         }
+        if (day === today) cls += ' today';
+        if (isCurrentMonth && day > today) cls += ' future';
+        cells += '<div class="' + cls + '" data-day="' + day + '" title="' + U.esc(emp.name + ' — يوم ' + day + (rec && rec.rebate > 0 ? ' — خصم ' + U.fmt(rec.rebate) + ' ر.س' : '')) + '"></div>';
       }
 
-      due.attendance[fpCtx.selectedDay] = {
-        kind: U.$('fpKind').value,
-        rebate: amt,
-        proofId: proofId,
-        recordedBy: DB.currentUser,
-        recordedAt: U.today()
-      };
-
-      fpProofBlob = null; fpProofPreview = null;
-      await S.persist();
-      U.$('fpDayPanel').classList.add('hidden');
-      renderCalendar();
-      Employees.render();
-      U.successPopup('تم حفظ المخالفة');
+      rows += '<div class="heat-name" data-emp="' + emp.id + '" title="' + U.esc(emp.name) + '">' +
+        UI.avatar(emp, { size: 'xs' }) +
+        '<span class="hn-txt">' + U.esc(emp.name) + '</span>' +
+        (total > 0 ? '<span class="hn-sum">−' + U.fmt(total) + '</span>' : '') +
+      '</div>' + cells;
     });
+
+    if (!employeesInPeriod.length) {
+      rows = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--ink-3);font-size:11px">لا يوجد موظفون مسجّلون لهذه الفترة</div>';
+    }
+
+    return '<section class="card heat-card">' +
+      '<div class="heat-head">' +
+        '<div><div class="card-title">خريطة الحضور — ' + I.monthName(period.month) + ' ' + period.year + '</div>' +
+        '<div class="card-sub">كل مربع = يوم. اضغط مربعاً لعرض التفاصيل.</div></div>' +
+        '<div><button class="btn sm" type="button" data-add-violation data-mutate>' + UI.icon('plus', 13) + ' مخالفة</button></div>' +
+      '</div>' +
+      '<div class="heat-scroll">' +
+        '<div class="heat-grid" style="--days:' + dim + '">' +
+          '<div class="heat-name" style="background:transparent;cursor:default"></div>' +
+          header + rows +
+        '</div>' +
+      '</div>' +
+      '<div class="heat-legend">' +
+        '<span class="hl"><span class="sw" style="background:var(--surface-2)"></span> حاضر</span>' +
+        '<span class="hl"><span class="sw" style="background:var(--adv-soft);border:1px solid var(--adv-line)"></span> 1–2 ر.س</span>' +
+        '<span class="hl"><span class="sw" style="background:var(--adv)"></span> 3–5</span>' +
+        '<span class="hl"><span class="sw" style="background:var(--due)"></span> 6–9</span>' +
+        '<span class="hl"><span class="sw" style="background:var(--brand-3)"></span> 10+</span>' +
+      '</div>' +
+    '</section>';
   }
 
-  function removeViolation(){
-    if(!fpCtx || !fpCtx.selectedDay) return;
-    if(!confirm('حذف هذه المخالفة؟')) return;
-    var DB = S.getDB();
-    var emp = DB.employees.find(function(x){ return x.id === fpCtx.empId; });
-    var due = emp.dues.find(function(x){ return x.id === fpCtx.dueId; });
-    if(due.attendance){ delete due.attendance[fpCtx.selectedDay]; }
-    var btn = U.$('fpRemoveViolation');
-    U.withBusy(btn, 'جارٍ الحذف…', function(){
-      return S.persist().then(function(){
-        U.$('fpDayPanel').classList.add('hidden');
-        renderCalendar();
-        Employees.render();
-        U.successPopup('تم حذف المخالفة');
+  function topOffenders(summary) {
+    var rows = summary.rows.slice(0, 6);
+    var html = '<section class="card split-card">' +
+      '<div class="card-head"><div><div class="card-title">الأكثر مخالفات</div><div class="card-sub">حسب مبلغ الخصم</div></div></div>';
+    if (!rows.length) {
+      html += '<div style="padding:20px;text-align:center;color:var(--paid);font-size:11px;font-weight:600">' +
+        UI.icon('check-circle', 20) + '<div style="margin-top:6px">لا مخالفات — الفريق ممتاز</div></div>';
+    } else {
+      html += '<div class="rank-list">';
+      rows.forEach(function (r, i) {
+        html += '<div class="rank-row" data-emp="' + r.emp.id + '">' +
+          '<span class="rr-n">' + (i + 1) + '</span>' +
+          UI.avatar(r.emp, { size: 'xs' }) +
+          '<div class="rr-body"><div class="rr-name">' + U.esc(r.emp.name) + '</div>' +
+          '<div class="rr-sub">' + r.count + ' ' + I.plural(r.count, 'مخالفة', 'مخالفتان', 'مخالفات', 'مخالفة') + '</div></div>' +
+          '<div class="rr-val">' + U.fmt(r.total) + '</div>' +
+        '</div>';
       });
+      html += '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function dayDistribution(summary) {
+    var max = 0;
+    Object.keys(summary.byDay).forEach(function (d) { if (summary.byDay[d] > max) max = summary.byDay[d]; });
+    var rows = Object.keys(summary.byDay).map(function (day) {
+      return { day: Number(day), total: summary.byDay[day] };
+    }).sort(function (a, b) { return a.day - b.day; }).slice(0, 10);
+
+    var html = '<section class="card split-card">' +
+      '<div class="card-head"><div><div class="card-title">توزيع الأيام</div><div class="card-sub">أيام فيها مخالفات</div></div></div>';
+    if (!rows.length) {
+      html += '<div style="padding:20px;text-align:center;color:var(--ink-3);font-size:11px">لا بيانات</div>';
+    } else {
+      html += '<div class="day-list">';
+      rows.forEach(function (r) {
+        var w = max ? (r.total / max) * 100 : 0;
+        html += '<div class="day-row">' +
+          '<span class="dr-day">' + r.day + '</span>' +
+          '<div class="dr-bar"><i style="width:' + w + '%"></i></div>' +
+          '<span class="dr-val">' + U.fmt(r.total) + '</span>' +
+        '</div>';
+      });
+      html += '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function wire(view, db, period) {
+    view.onclick = function (e) {
+      var add = e.target.closest('[data-add-violation]');
+      if (add) {
+        if (global.App.canMutate()) global.Forms.openViolation();
+        return;
+      }
+
+      var empRow = e.target.closest('[data-emp]');
+      if (empRow && !e.target.closest('.hc')) {
+        var empId = empRow.getAttribute('data-emp');
+        if (empId) global.App.go('#/employee/' + encodeURIComponent(empId) + '/attendance');
+        return;
+      }
+
+      var cell = e.target.closest('.hc');
+      if (cell) {
+        var gridKids = Array.prototype.slice.call(cell.parentNode.children);
+        var cellIdx = gridKids.indexOf(cell);
+        var rowStart = -1;
+        for (var i = cellIdx; i >= 0; i--) {
+          if (gridKids[i].classList && gridKids[i].classList.contains('heat-name') && gridKids[i].hasAttribute('data-emp')) {
+            rowStart = i;
+            break;
+          }
+        }
+        if (rowStart < 0) return;
+        var empId2 = gridKids[rowStart].getAttribute('data-emp');
+        var emp = db.employees.find(function (x) { return x.id === empId2; });
+        if (!emp) return;
+        var day = Number(cell.getAttribute('data-day'));
+        openDayDetail(emp, period, day);
+      }
+    };
+  }
+
+  function openDayDetail(emp, period, day) {
+    var due = D.findDue(emp, period);
+    if (!due) return;
+    var rec = due.attendance && due.attendance[day];
+    var dateObj = new Date(period.year, period.month - 1, day);
+
+    var info = rec
+      ? '<div class="day-detail">' +
+          '<div class="dd-row"><span class="k">النوع</span><b>' + I.kind(rec.kind).label + '</b></div>' +
+          '<div class="dd-row"><span class="k">الخصم</span><b style="color:var(--due)">' + U.fmt(rec.rebate) + ' ر.س</b></div>' +
+          '<div class="dd-row"><span class="k">سجّلها</span><b>' + U.esc(S.userDisplay(rec.recordedBy) || rec.recordedBy || '—') + '</b></div>' +
+          '<div class="dd-row"><span class="k">التاريخ</span><b>' + U.shortDate(rec.recordedAt) + '</b></div>' +
+        '</div>'
+      : '<div class="day-detail">' +
+          '<div class="dd-row"><span class="k">الحالة</span><b style="color:var(--paid)">حاضر</b></div>' +
+          '<div class="dd-row"><span class="k">التاريخ</span><b>' + I.dowName(dateObj.getDay()) + '، ' + day + ' ' + I.monthName(period.month) + ' ' + period.year + '</b></div>' +
+        '</div>';
+
+    var proofHtml = rec && rec.proofId
+      ? '<div style="text-align:center;margin-bottom:12px"><img src="' + S.proofUrl(rec.proofId) + '" style="max-width:100%;max-height:40vh;border-radius:10px" /></div>'
+      : '';
+
+    UI.modal({
+      title: emp.name + ' — يوم ' + day,
+      sub: I.dowName(dateObj.getDay()) + '، ' + I.monthName(period.month) + ' ' + period.year,
+      size: 'narrow',
+      body: proofHtml + info,
+      foot:
+        '<button class="btn" data-close-modal>إغلاق</button>' +
+        (rec
+          ? '<button class="btn danger" type="button" data-remove>' + UI.icon('trash', 14) + ' حذف المخالفة</button>' +
+            '<button class="btn" type="button" data-edit>' + UI.icon('edit', 14) + ' تعديل</button>'
+          : '<button class="btn primary" type="button" data-add>' + UI.icon('plus', 14) + ' تسجيل مخالفة</button>'),
+      onMount: function (ov) {
+        var add = ov.querySelector('[data-add]');
+        if (add) add.addEventListener('click', function () {
+          UI.closeModal();
+          setTimeout(function () { if (global.App.canMutate()) global.Forms.openViolation(emp.id, due.id); }, 220);
+        });
+        var edit = ov.querySelector('[data-edit]');
+        if (edit) edit.addEventListener('click', function () {
+          UI.closeModal();
+          setTimeout(function () { if (global.App.canMutate()) global.Forms.openViolation(emp.id, due.id); }, 220);
+        });
+        var del = ov.querySelector('[data-remove]');
+        if (del) del.addEventListener('click', function () {
+          if (!global.App.canMutate()) return;
+          UI.closeModal();
+          setTimeout(function () {
+            UI.confirmAction({
+              title: 'حذف المخالفة',
+              headline: 'حذف مخالفة يوم ' + day + '؟',
+              onConfirm: function () {
+                return U.withSaveFeedback('تم الحذف', async function () {
+                  if (due.attendance) delete due.attendance[day];
+                  await S.persist();
+                  global.App.refresh();
+                });
+              }
+            });
+          }, 240);
+        });
+      }
     });
   }
 
-  function wire(){
-    U.$('fpProof').addEventListener('change', onFpProofChange);
-    U.$('fpSaveViolation').addEventListener('click', saveViolation);
-    U.$('fpRemoveViolation').addEventListener('click', removeViolation);
-    U.$('fpCloseDay').addEventListener('click', function(){
-      U.$('fpDayPanel').classList.add('hidden');
-    });
-    U.$('fpRebateAmt').addEventListener('keydown', function(e){
-      if (e.key === 'Enter') saveViolation();
-    });
-  }
-
-  global.Attendance = { wire: wire, open: open };
-
+  global.Attendance = { render: render };
 })(window);
