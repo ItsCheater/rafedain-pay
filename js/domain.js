@@ -4,7 +4,7 @@
 
   var U = global.Utils;
 
-  /* ---------- core payroll math (unchanged) ---------- */
+  /* ---------- core payroll math ---------- */
   function advSum(d) {
     if (!d || !d.advances) return 0;
     var s = 0;
@@ -28,9 +28,29 @@
     }
     return s;
   }
+  function penaltySum(d) {
+    if (!d || !d.penalties) return 0;
+    var s = 0;
+    for (var i = 0; i < d.penalties.length; i++) s += Number(d.penalties[i].amount) || 0;
+    return s;
+  }
+  function bonusSum(d) {
+    if (!d || !d.bonuses) return 0;
+    var s = 0;
+    for (var i = 0; i < d.bonuses.length; i++) s += Number(d.bonuses[i].amount) || 0;
+    return s;
+  }
   function dueRem(d) {
     if (!d) return 0;
-    return Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0) - advSum(d) - rebateSum(d) - mealSum(d));
+    return Math.max(0,
+      (Number(d.amount) || 0)
+      - (Number(d.paidAmount) || 0)
+      - advSum(d)
+      - rebateSum(d)
+      - mealSum(d)
+      - penaltySum(d)
+      - bonusSum(d)
+    );
   }
   function covered(d) {
     if (!d) return 0;
@@ -47,7 +67,7 @@
   }
 
   function empTotals(emp) {
-    var dues = 0, paid = 0, adv = 0, advCount = 0, rebate = 0, hasPartial = false;
+    var dues = 0, paid = 0, adv = 0, advCount = 0, rebate = 0, penalties = 0, bonuses = 0, hasPartial = false;
     for (var i = 0; i < emp.dues.length; i++) {
       var d = emp.dues[i];
       dues += Number(d.amount) || 0;
@@ -59,14 +79,17 @@
         }
       }
       rebate += rebateSum(d) + mealSum(d);
+      penalties += penaltySum(d);
+      bonuses += bonusSum(d);
       var rem = dueRem(d);
       if ((Number(d.paidAmount) || 0) > 0 && rem > 0) hasPartial = true;
     }
     return {
       totalDues: dues, totalPaid: paid, totalAdv: adv, totalRebate: rebate,
+      totalPenalties: penalties, totalBonuses: bonuses,
       advCount: advCount, hasPartial: hasPartial,
       months: emp.dues.length,
-      remaining: Math.max(0, dues - paid - adv - rebate)
+      remaining: Math.max(0, dues - paid - adv - rebate - penalties - bonuses)
     };
   }
 
@@ -89,7 +112,7 @@
         p.amount += Number(d.amount) || 0;
         p.paid += Number(d.paidAmount) || 0;
         p.adv += advSum(d);
-        p.ded += rebateSum(d) + mealSum(d);
+        p.ded += rebateSum(d) + mealSum(d) + penaltySum(d);
         p.remaining += dueRem(d);
         p.count++;
       });
@@ -138,7 +161,7 @@
   }
 
   function statsFor(db, period) {
-    var s = { amount: 0, paid: 0, adv: 0, rebate: 0, meals: 0, ded: 0, remaining: 0, count: 0, settled: 0, dueCount: 0, partial: 0, coverage: 0 };
+    var s = { amount: 0, paid: 0, adv: 0, rebate: 0, meals: 0, penalties: 0, bonuses: 0, ded: 0, remaining: 0, count: 0, settled: 0, dueCount: 0, partial: 0, coverage: 0 };
     (db.employees || []).forEach(function (emp) {
       var d = findDue(emp, period);
       if (!d) return;
@@ -148,6 +171,8 @@
       s.adv += advSum(d);
       s.rebate += rebateSum(d);
       s.meals += mealSum(d);
+      s.penalties += penaltySum(d);
+      s.bonuses += bonusSum(d);
       s.remaining += rem;
       s.count++;
       if (rem <= 0.004 && Number(d.amount) > 0) s.settled++;
@@ -156,7 +181,7 @@
         if ((Number(d.paidAmount) || 0) > 0) s.partial++;
       }
     });
-    s.ded = s.rebate + s.meals;
+    s.ded = s.rebate + s.meals + s.penalties;
     s.coverage = s.amount ? Math.min(100, Math.max(0, ((s.amount - s.remaining) / s.amount) * 100)) : 0;
     return s;
   }
@@ -167,8 +192,16 @@
     var adv = advSum(d);
     var rebate = rebateSum(d);
     var meals = mealSum(d);
+    var penalties = penaltySum(d);
+    var bonuses = bonusSum(d);
     var rem = dueRem(d);
-    return { amount: amount, paid: paid, adv: adv, rebate: rebate, meals: meals, ded: rebate + meals, remaining: rem, covered: Math.max(0, amount - rem) };
+    return {
+      amount: amount, paid: paid, adv: adv, rebate: rebate, meals: meals,
+      penalties: penalties, bonuses: bonuses,
+      ded: rebate + meals + penalties,
+      remaining: rem,
+      covered: Math.max(0, amount - rem)
+    };
   }
 
   function statusOf(emp, period) {
@@ -344,6 +377,12 @@
         (d.meals || []).forEach(function (m) {
           push(m.date, 'meal', emp, (m.paidAmount != null ? m.paidAmount : m.amount), 'خصم وجبة', m.note || '');
         });
+        (d.penalties || []).forEach(function (p) {
+          push(p.date, 'penalty', emp, p.amount, 'جزاء', p.note || '');
+        });
+        (d.bonuses || []).forEach(function (b) {
+          push(b.date, 'bonus', emp, b.amount, 'مكافأة', b.note || '');
+        });
         if (d.attendance) {
           Object.keys(d.attendance).forEach(function (day) {
             var r = d.attendance[day];
@@ -358,8 +397,8 @@
       });
     });
     ev.sort(function (a, b) {
-      var da = U.parseDay(a.date), db = U.parseDay(b.date);
-      var ta = da ? da.getTime() : 0, tb = db ? db.getTime() : 0;
+      var da = U.parseDay(a.date), db2 = U.parseDay(b.date);
+      var ta = da ? da.getTime() : 0, tb = db2 ? db2.getTime() : 0;
       return tb - ta;
     });
     if (limit) ev = ev.slice(0, limit);
@@ -397,9 +436,21 @@
     return prev;
   }
 
-  global.Calc = { advSum: advSum, rebateSum: rebateSum, mealSum: mealSum, dueRem: dueRem, covered: covered, empTotals: empTotals, proratedAmount: proratedAmount };
+  /* ---------- employees by org role ---------- */
+  function employeesByRole(db, roleKey) {
+    return (db.employees || []).filter(function (e) { return e.orgRole === roleKey; });
+  }
+
+  global.Calc = {
+    advSum: advSum, rebateSum: rebateSum, mealSum: mealSum,
+    penaltySum: penaltySum, bonusSum: bonusSum,
+    dueRem: dueRem, covered: covered,
+    empTotals: empTotals, proratedAmount: proratedAmount
+  };
   global.Domain = {
-    advSum: advSum, rebateSum: rebateSum, mealSum: mealSum, dueRem: dueRem, covered: covered,
+    advSum: advSum, rebateSum: rebateSum, mealSum: mealSum,
+    penaltySum: penaltySum, bonusSum: bonusSum,
+    dueRem: dueRem, covered: covered,
     empTotals: empTotals, proratedAmount: proratedAmount,
     key: key, label: label, listPeriods: listPeriods, defaultPeriod: defaultPeriod,
     previousPeriod: previousPeriod, findDue: findDue, duesSorted: duesSorted,
@@ -408,6 +459,7 @@
     attendanceSummary: attendanceSummary, severity: severity,
     docStatus: docStatus, flattenDocs: flattenDocs, docSummary: docSummary,
     flattenEvents: flattenEvents, topOutstanding: topOutstanding, teamRows: teamRows,
-    compareToPrevious: compareToPrevious
+    compareToPrevious: compareToPrevious,
+    employeesByRole: employeesByRole
   };
 })(window);

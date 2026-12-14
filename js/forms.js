@@ -7,6 +7,7 @@
   var D = global.Domain;
   var UI = global.UI;
   var I = global.I18n;
+  var OD = global.OrgData;
 
   function field(id, label, inner, opts) {
     opts = opts || {};
@@ -88,38 +89,157 @@
     return overlay;
   }
 
-  /* 1. EMPLOYEE */
+  /* ============================================================
+   * 1. EMPLOYEE (full — salary breakdown, sponsor, contact, bank, org, docs, photo)
+   * ============================================================ */
   function openEmployee(empId) {
     if (!global.App.canMutate()) return;
     var emp = empId ? S.getDB().employees.find(function (e) { return e.id === empId; }) : null;
     var editing = !!emp;
+
+    var base = emp ? (emp.salaryBase != null ? emp.salaryBase : emp.salary) : '';
+    var allow = emp && emp.salaryAllowances != null ? emp.salaryAllowances : '';
+    var sponsor = emp ? (emp.sponsor || 'kafeel') : 'kafeel';
+    var sp = emp && emp.sponsorData ? emp.sponsorData : {};
+    var bank = emp && emp.bankAccount ? emp.bankAccount : {};
+
+    var orgOpts = [{ value: '', label: '— بدون دور —' }].concat(
+      OD.listRoleKeys().map(function (k) {
+        var r = OD.roleInfo(k);
+        return { value: k, label: r.ar + ' · ' + r.en };
+      })
+    );
+
     var body =
-      '<div class="form-grid">' +
-        field('fe_name', 'الاسم الكامل', input('fe_name', { type: 'text', placeholder: 'مثال: محمد علي', value: emp ? emp.name : '', autofocus: 'autofocus' }), { span: true, required: true }) +
-        field('fe_salary', 'الراتب الشهري (ر.س)', input('fe_salary', { type: 'number', min: 0, value: emp ? emp.salary : '' }), { required: true }) +
-        field('fe_sponsor', 'نوع الكفالة', select('fe_sponsor', [
-          { value: 'kafeel', label: 'مكفول' }, { value: 'non', label: 'غير مكفول' }
-        ], emp ? emp.sponsor : 'kafeel')) +
-        field('fe_job', 'المسمى الوظيفي', input('fe_job', { type: 'text', placeholder: 'مثال: شيف', value: emp && emp.jobTitle ? emp.jobTitle : '' })) +
-        field('fe_phone', 'الجوال', input('fe_phone', { type: 'tel', placeholder: '05xxxxxxxx', value: emp && emp.phone ? emp.phone : '' })) +
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('user', 14) + ' البيانات الأساسية</div>' +
+        '<div class="form-grid">' +
+          field('fe_name', 'الاسم الكامل', input('fe_name', { type: 'text', placeholder: 'مثال: محمد علي', value: emp ? emp.name : '', autofocus: 'autofocus' }), { span: true, required: true }) +
+          field('fe_job', 'المسمى الوظيفي', input('fe_job', { type: 'text', placeholder: 'مثال: شيف', value: emp && emp.jobTitle ? emp.jobTitle : '' })) +
+          field('fe_org', 'الدور في الهيكل التنظيمي', select('fe_org', orgOpts, emp && emp.orgRole ? emp.orgRole : '')) +
+        '</div>' +
       '</div>' +
-      '<div class="form-section"><div class="form-section-title">صورة الموظف</div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('coins', 14) + ' الراتب والبدلات</div>' +
+        '<div class="form-grid">' +
+          field('fe_salary_base', 'الراتب الأساسي (ر.س)', input('fe_salary_base', { type: 'number', min: 0, placeholder: '3000', value: base }), { required: true }) +
+          field('fe_salary_allow', 'البدلات (ر.س)', input('fe_salary_allow', { type: 'number', min: 0, placeholder: '0', value: allow })) +
+        '</div>' +
+        '<div class="calc-box" style="margin-top:10px">' +
+          '<div class="calc-row"><span class="ck">الإجمالي</span><span class="cv" id="fe_total">—</span></div>' +
+          '<div class="calc-row"><span class="ck">التأمين</span><span class="cv" id="fe_insured">—</span></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('shield', 14) + ' الكفالة</div>' +
+        '<div class="form-grid">' +
+          field('fe_sponsor', 'نوع الكفالة', select('fe_sponsor', [
+            { value: 'kafeel', label: 'مكفول على المطعم' },
+            { value: 'non', label: 'غير مكفول' }
+          ], sponsor)) +
+        '</div>' +
+        '<div id="fe_sponsor_data" class="form-grid" style="margin-top:6px">' +
+          field('fe_sp_name', 'اسم الكفيل', input('fe_sp_name', { type: 'text', value: sp.name || '' })) +
+          field('fe_sp_id', 'رقم هوية الكفيل', input('fe_sp_id', { type: 'text', value: sp.idNumber || '' })) +
+          field('fe_sp_phone', 'جوال الكفيل', input('fe_sp_phone', { type: 'tel', value: sp.phone || '' })) +
+          field('fe_sp_rel', 'صلة القرابة', input('fe_sp_rel', { type: 'text', placeholder: 'مثال: أخ', value: sp.relation || '' })) +
+          field('fe_sp_note', 'ملاحظة', input('fe_sp_note', { type: 'text', value: sp.note || '' }), { span: true }) +
+        '</div>' +
+      '</div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('phone', 14) + ' التواصل</div>' +
+        '<div class="form-grid">' +
+          field('fe_phone', 'رقم الجوال', input('fe_phone', { type: 'tel', placeholder: '05xxxxxxxx', value: emp && emp.phone ? emp.phone : '' })) +
+          field('fe_email', 'البريد الإلكتروني', input('fe_email', { type: 'email', placeholder: 'name@example.com', value: emp && emp.email ? emp.email : '' })) +
+          field('fe_national_id', 'رقم الهوية / الإقامة', input('fe_national_id', { type: 'text', value: emp && emp.nationalId ? emp.nationalId : '' })) +
+          field('fe_id_expiry', 'انتهاء الهوية', input('fe_id_expiry', { type: 'date', value: emp && emp.idExpiry ? emp.idExpiry : '' })) +
+          field('fe_hire_date', 'تاريخ المباشرة', input('fe_hire_date', { type: 'date', value: emp && emp.hireDate ? emp.hireDate : '' })) +
+        '</div>' +
+      '</div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('bank', 14) + ' الحساب البنكي</div>' +
+        '<div class="form-grid">' +
+          field('fe_bank_name', 'اسم البنك', input('fe_bank_name', { type: 'text', value: bank.bankName || '' })) +
+          field('fe_bank_benef', 'اسم المستفيد', input('fe_bank_benef', { type: 'text', value: bank.beneficiary || '' })) +
+          field('fe_bank_iban', 'رقم الآيبان (IBAN)', input('fe_bank_iban', { type: 'text', placeholder: 'SA00 0000 0000 0000', value: bank.iban || '' }), { span: true }) +
+          field('fe_bank_acc', 'رقم الحساب', input('fe_bank_acc', { type: 'text', value: bank.accountNumber || '' }), { span: true }) +
+          field('fe_bank_note', 'ملاحظات الحساب', input('fe_bank_note', { type: 'text', value: bank.note || '' }), { span: true }) +
+        '</div>' +
+      '</div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + UI.icon('camera', 14) + ' صورة الموظف</div>' +
         fileDrop('fe_photo', 'اختياري — تظهر في بطاقته وملفه') +
-      '</div>';
+      '</div>' +
+
+      (editing
+        ? '<div class="form-section"><div class="form-section-title">' + UI.icon('folder', 14) + ' المستندات</div>' +
+            '<div style="font-size:11px;color:var(--ink-3);margin-bottom:10px">لإضافة/تعديل المستندات، استخدم تبويب "المستندات" في ملف الموظف.</div>' +
+            ((emp.documents && emp.documents.length)
+              ? '<div class="org-panel-list">' + emp.documents.map(function (d) {
+                  return '<div class="org-panel-item"><div class="org-panel-emp"><div class="org-panel-emp-txt"><b>' + U.esc(d.title) + '</b><small>' + I.docType(d.type).label + '</small></div></div></div>';
+                }).join('') + '</div>'
+              : '<div style="font-size:11px;color:var(--ink-3)">لا مستندات مضافة</div>') +
+          '</div>'
+        : '') +
+      '';
+
     openModalWithFooter({
       title: editing ? 'تعديل بيانات الموظف' : 'موظف جديد',
       sub: editing ? 'سيتم تحديث بياناته مباشرة' : 'أضف موظفاً — سيظهر في الفريق فوراً',
       body: body, saveLabel: editing ? 'حفظ التعديلات' : 'إضافة الموظف',
       onMount: function (ov) {
         var photo = wireFileDrop('fe_photo');
+        var sponsorDataEl = U.$('fe_sponsor_data');
+
+        function toggleSponsor() {
+          var v = U.$('fe_sponsor').value;
+          sponsorDataEl.style.display = v === 'non' ? '' : 'none';
+        }
+        U.$('fe_sponsor').addEventListener('change', toggleSponsor);
+        toggleSponsor();
+
+        function recalc() {
+          var b = Number(U.$('fe_salary_base').value) || 0;
+          var a = Number(U.$('fe_salary_allow').value) || 0;
+          var total = b + a;
+          U.$('fe_total').textContent = U.fmt(total) + ' ر.س';
+          var insured = a === 0;
+          U.$('fe_insured').textContent = insured ? 'مؤمن بالكامل ✓' : 'غير مؤمن (يوجد بدلات)';
+          U.$('fe_insured').style.color = insured ? 'var(--paid)' : 'var(--adv)';
+        }
+        U.$('fe_salary_base').addEventListener('input', recalc);
+        U.$('fe_salary_allow').addEventListener('input', recalc);
+        recalc();
+
         ov.querySelector('[data-save]').addEventListener('click', function () {
           var name = U.$('fe_name').value.trim();
-          var salary = Number(U.$('fe_salary').value);
+          var base = Number(U.$('fe_salary_base').value);
+          var allow = Number(U.$('fe_salary_allow').value) || 0;
           var sponsor = U.$('fe_sponsor').value;
           var job = U.$('fe_job').value.trim();
+          var orgRole = U.$('fe_org').value || null;
           var phone = U.$('fe_phone').value.trim();
-          if (!name || !(salary > 0)) { U.toast('يرجى تعبئة الاسم والراتب', 'err'); return; }
+          var email = U.$('fe_email').value.trim();
+          var nationalId = U.$('fe_national_id').value.trim();
+          var idExpiry = U.$('fe_id_expiry').value;
+          var hireDate = U.$('fe_hire_date').value;
+          var bankData = {
+            bankName: U.$('fe_bank_name').value.trim(),
+            beneficiary: U.$('fe_bank_benef').value.trim(),
+            iban: U.$('fe_bank_iban').value.trim(),
+            accountNumber: U.$('fe_bank_acc').value.trim(),
+            note: U.$('fe_bank_note').value.trim()
+          };
+          var sponsorData = sponsor === 'non' ? {
+            name: U.$('fe_sp_name').value.trim(),
+            idNumber: U.$('fe_sp_id').value.trim(),
+            phone: U.$('fe_sp_phone').value.trim(),
+            relation: U.$('fe_sp_rel').value.trim(),
+            note: U.$('fe_sp_note').value.trim()
+          } : null;
+
+          if (!name || !(base > 0)) { U.toast('يرجى تعبئة الاسم والراتب الأساسي', 'err'); return; }
           if (!global.App.canMutate()) return;
+
           runSave(ov, editing ? 'تم تحديث الموظف' : 'تمت إضافة الموظف', async function () {
             var db = S.getDB();
             var target = editing ? db.employees.find(function (e) { return e.id === empId; }) : null;
@@ -128,17 +248,35 @@
               try { photoId = await S.uploadProof(photo.blob); }
               catch (e) { throw new Error('فشل رفع الصورة'); }
             }
+            var total = base + allow;
+            var payload = {
+              name: name,
+              salary: total,
+              salaryBase: base,
+              salaryAllowances: allow,
+              insured: allow === 0,
+              sponsor: sponsor,
+              sponsorData: sponsorData,
+              jobTitle: job || null,
+              orgRole: orgRole,
+              phone: phone || null,
+              email: email || null,
+              nationalId: nationalId || null,
+              idExpiry: idExpiry || null,
+              hireDate: hireDate || null,
+              bankAccount: bankData,
+              photoId: photoId || null
+            };
             if (editing) {
-              target.name = name; target.salary = salary; target.sponsor = sponsor;
-              target.jobTitle = job || null; target.phone = phone || null;
-              if (photoId) target.photoId = photoId;
+              Object.keys(payload).forEach(function (k) { target[k] = payload[k]; });
               if (photo.dataUrl && !photoId) target.photoUrl = photo.dataUrl;
             } else {
-              db.employees.push({
-                id: U.uid(), name: name, salary: salary, sponsor: sponsor,
-                jobTitle: job || null, phone: phone || null,
-                photoId: photoId || null, dues: [], documents: [], notes: []
-              });
+              payload.id = U.uid();
+              payload.dues = [];
+              payload.documents = [];
+              payload.notes = [];
+              payload.photoUrl = photo.dataUrl || null;
+              db.employees.push(payload);
             }
             await S.persist();
             App.refresh();
@@ -148,7 +286,9 @@
     });
   }
 
-  /* 2. DUE */
+  /* ============================================================
+   * 2. DUE
+   * ============================================================ */
   function openDue(empId, dueId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -164,7 +304,7 @@
         field('fd_year', 'السنة', input('fd_year', { type: 'number', min: 2000, value: due ? due.year : now.getFullYear() }), { required: true }) +
         field('fd_start', 'بدأ من يوم (1 = راتب كامل)', input('fd_start', { type: 'number', min: 1, max: 31, value: due && due.startDay ? due.startDay : 1 })) +
       '</div>' +
-      '<div class="calc-box" id="fd_calc">' +
+      '<div class="calc-box">' +
         '<div class="calc-row"><span class="ck">الراتب الأصلي</span><span class="cv" id="fd_v_salary">—</span></div>' +
         '<div class="calc-row"><span class="ck">الأيام المحتسبة</span><span class="cv" id="fd_v_days">—</span></div>' +
         '<div class="calc-div"></div>' +
@@ -215,7 +355,7 @@
               d.month = m; d.year = y; d.amount = amt; d.startDay = sd > 1 ? sd : null;
             } else {
               if (e.dues.some(function (x) { return x.month === m && x.year === y; })) throw new Error('هذا الشهر مضاف مسبقاً لهذا الموظف');
-              var nd = { id: U.uid(), month: m, year: y, amount: amt, startDay: sd > 1 ? sd : null, paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: [] };
+              var nd = { id: U.uid(), month: m, year: y, amount: amt, startDay: sd > 1 ? sd : null, paidAmount: 0, proofs: [], advances: [], attendance: {}, meals: [], penalties: [], bonuses: [] };
               if (adv > 0) nd.advances.push({ id: U.uid(), amount: adv, date: U.today(), method: 'cash', proofId: null, recordedBy: S.currentUsername() });
               e.dues.push(nd);
             }
@@ -227,7 +367,9 @@
     });
   }
 
-  /* 3. ADVANCE */
+  /* ============================================================
+   * 3. ADVANCE
+   * ============================================================ */
   function openAdvance(empId, dueId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -284,7 +426,7 @@
           U.$('fa_v_amount').textContent = U.fmt(d.amount) + ' ر.س';
           U.$('fa_v_adv').textContent = U.fmt(D.advSum(d)) + ' ر.س';
           U.$('fa_v_paid').textContent = U.fmt(Number(d.paidAmount) || 0) + ' ر.س';
-          U.$('fa_v_ded').textContent = '−' + U.fmt(D.rebateSum(d) + D.mealSum(d)) + ' ر.س';
+          U.$('fa_v_ded').textContent = '−' + U.fmt(D.rebateSum(d) + D.mealSum(d) + D.penaltySum(d)) + ' ر.س';
           U.$('fa_v_rem').textContent = U.fmt(D.dueRem(d)) + ' ر.س';
         }
         U.$('fa_emp').addEventListener('change', rebuildDues);
@@ -314,7 +456,9 @@
     });
   }
 
-  /* 4. PAY */
+  /* ============================================================
+   * 4. PAY
+   * ============================================================ */
   function openPay(empId, dueId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -371,7 +515,7 @@
           U.$('fp_v_amount').textContent = U.fmt(d.amount) + ' ر.س';
           U.$('fp_v_adv').textContent = U.fmt(D.advSum(d)) + ' ر.س';
           U.$('fp_v_paid').textContent = U.fmt(Number(d.paidAmount) || 0) + ' ر.س';
-          U.$('fp_v_ded').textContent = '−' + U.fmt(D.rebateSum(d) + D.mealSum(d)) + ' ر.س';
+          U.$('fp_v_ded').textContent = '−' + U.fmt(D.rebateSum(d) + D.mealSum(d) + D.penaltySum(d)) + ' ر.س';
           U.$('fp_v_rem').textContent = U.fmt(rem) + ' ر.س';
           U.$('fp_amt').value = rem;
         }
@@ -402,7 +546,9 @@
     });
   }
 
-  /* 5. MEAL */
+  /* ============================================================
+   * 5. MEAL
+   * ============================================================ */
   function openMeal(empId, dueId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -501,7 +647,9 @@
     });
   }
 
-  /* 6. VIOLATION */
+  /* ============================================================
+   * 6. VIOLATION
+   * ============================================================ */
   function openViolation(empId, dueId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -569,7 +717,9 @@
     });
   }
 
-  /* 7. DOCUMENT */
+  /* ============================================================
+   * 7. DOCUMENT
+   * ============================================================ */
   function openDocument(empId, docId) {
     if (!global.App.canMutate()) return;
     var db = S.getDB();
@@ -631,7 +781,9 @@
     });
   }
 
-  /* 8. PHOTO */
+  /* ============================================================
+   * 8. PHOTO
+   * ============================================================ */
   function openPhoto(empId) {
     if (!global.App.canMutate()) return;
     var emp = S.getDB().employees.find(function (e) { return e.id === empId; });
@@ -659,9 +811,156 @@
     });
   }
 
+  /* ============================================================
+   * 9. PENALTY (جزاء)
+   * ============================================================ */
+  function openPenalty(empId, dueId) {
+    if (!global.App.canMutate()) return;
+    var db = S.getDB();
+    var emp = empId ? db.employees.find(function (e) { return e.id === empId; }) : db.employees[0];
+    if (!emp) { U.toast('لا يوجد موظفون', 'err'); return; }
+    if (!emp.dues.length) {
+      UI.modal({ title: 'لا يوجد مستحق', size: 'narrow',
+        body: '<div class="warn-box">' + UI.icon('alert', 15) + '<div>لا يوجد أي شهر مسجل. أضف شهراً أولاً.</div></div>',
+        foot: '<button class="btn primary" data-close-modal>حسناً</button>' });
+      return;
+    }
+    var dues = D.duesSorted(emp);
+    var selectedDueId = dueId || dues[0].id;
+    var body =
+      '<div class="form-grid">' +
+        field('fpn_emp', 'الموظف', select('fpn_emp', db.employees.map(function (e) { return { value: e.id, label: e.name }; }), emp.id)) +
+        field('fpn_due', 'الشهر', select('fpn_due', dues.map(function (d) { return { value: d.id, label: I.monthName(d.month) + ' ' + d.year + ' — متبقٍ ' + U.fmt(D.dueRem(d)) + ' ر.س' }; }), selectedDueId)) +
+      '</div>' +
+      '<div class="calc-box">' +
+        '<div class="calc-row"><span class="ck">الراتب</span><span class="cv" id="fpn_v_amount">—</span></div>' +
+        '<div class="calc-row"><span class="ck">الجزاءات الحالية</span><span class="cv neg" id="fpn_v_pen">—</span></div>' +
+        '<div class="calc-div"></div>' +
+        '<div class="calc-row"><span class="ck">المتبقي</span><span class="cv" id="fpn_v_rem">—</span></div>' +
+      '</div>' +
+      '<div class="form-grid">' +
+        field('fpn_amount', 'مبلغ الجزاء', input('fpn_amount', { type: 'number', min: 1, placeholder: '0', autofocus: 'autofocus' }), { required: true }) +
+        field('fpn_date', 'التاريخ', input('fpn_date', { type: 'date', value: U.today() })) +
+      '</div>' +
+      field('fpn_note', 'سبب الجزاء', input('fpn_note', { type: 'text', placeholder: 'مثال: تأخير متكرر' }), { span: true });
+    openModalWithFooter({
+      title: 'جزاء على الموظف', sub: 'يُخصم من متبقي الشهر المحدد', body: body, saveLabel: 'تسجيل الجزاء',
+      onMount: function (ov) {
+        var state = { empId: emp.id, dueId: selectedDueId };
+        function rebuildDues() {
+          var e = db.employees.find(function (x) { return x.id === U.$('fpn_emp').value; });
+          if (!e) return;
+          U.$('fpn_due').innerHTML = D.duesSorted(e).map(function (d) { return '<option value="' + d.id + '">' + I.monthName(d.month) + ' ' + d.year + ' — متبقٍ ' + U.fmt(D.dueRem(d)) + ' ر.س</option>'; }).join('');
+          state.empId = e.id; state.dueId = U.$('fpn_due').value; recalc();
+        }
+        function recalc() {
+          var e = db.employees.find(function (x) { return x.id === state.empId; });
+          var d = e && e.dues.find(function (x) { return x.id === state.dueId; });
+          if (!d) return;
+          U.$('fpn_v_amount').textContent = U.fmt(d.amount) + ' ر.س';
+          U.$('fpn_v_pen').textContent = '−' + U.fmt(D.penaltySum(d)) + ' ر.س';
+          U.$('fpn_v_rem').textContent = U.fmt(D.dueRem(d)) + ' ر.س';
+        }
+        U.$('fpn_emp').addEventListener('change', rebuildDues);
+        U.$('fpn_due').addEventListener('change', function () { state.dueId = U.$('fpn_due').value; recalc(); });
+        recalc();
+        ov.querySelector('[data-save]').addEventListener('click', function () {
+          var amt = Number(U.$('fpn_amount').value);
+          var date = U.$('fpn_date').value;
+          var note = U.$('fpn_note').value.trim();
+          if (!(amt > 0) || !date) { U.toast('يرجى إدخال المبلغ والتاريخ', 'err'); return; }
+          if (!global.App.canMutate()) return;
+          var e = S.getDB().employees.find(function (x) { return x.id === state.empId; });
+          var d = e.dues.find(function (x) { return x.id === state.dueId; });
+          if (amt > D.dueRem(d) + 0.001) { U.toast('المبلغ أكبر من المتبقي', 'err'); return; }
+          runSave(ov, 'تم تسجيل الجزاء', async function () {
+            d.penalties = d.penalties || [];
+            d.penalties.push({ id: U.uid(), amount: amt, date: date, note: note, recordedBy: S.currentUsername() });
+            await S.persist();
+            App.refresh();
+          });
+        });
+      }
+    });
+  }
+
+  /* ============================================================
+   * 10. BONUS (مكافأة)
+   * ============================================================ */
+  function openBonus(empId, dueId) {
+    if (!global.App.canMutate()) return;
+    var db = S.getDB();
+    var emp = empId ? db.employees.find(function (e) { return e.id === empId; }) : db.employees[0];
+    if (!emp) { U.toast('لا يوجد موظفون', 'err'); return; }
+    if (!emp.dues.length) {
+      UI.modal({ title: 'لا يوجد مستحق', size: 'narrow',
+        body: '<div class="warn-box">' + UI.icon('alert', 15) + '<div>لا يوجد أي شهر مسجل. أضف شهراً أولاً.</div></div>',
+        foot: '<button class="btn primary" data-close-modal>حسناً</button>' });
+      return;
+    }
+    var dues = D.duesSorted(emp);
+    var selectedDueId = dueId || dues[0].id;
+    var body =
+      '<div class="form-grid">' +
+        field('fbn_emp', 'الموظف', select('fbn_emp', db.employees.map(function (e) { return { value: e.id, label: e.name }; }), emp.id)) +
+        field('fbn_due', 'الشهر', select('fbn_due', dues.map(function (d) { return { value: d.id, label: I.monthName(d.month) + ' ' + d.year + ' — متبقٍ ' + U.fmt(D.dueRem(d)) + ' ر.س' }; }), selectedDueId)) +
+      '</div>' +
+      '<div class="calc-box">' +
+        '<div class="calc-row"><span class="ck">الراتب</span><span class="cv" id="fbn_v_amount">—</span></div>' +
+        '<div class="calc-row"><span class="ck">المكافآت الحالية</span><span class="cv pos" id="fbn_v_bonus">—</span></div>' +
+        '<div class="calc-div"></div>' +
+        '<div class="calc-row"><span class="ck">المتبقي</span><span class="cv" id="fbn_v_rem">—</span></div>' +
+      '</div>' +
+      '<div class="form-grid">' +
+        field('fbn_amount', 'مبلغ المكافأة', input('fbn_amount', { type: 'number', min: 1, placeholder: '0', autofocus: 'autofocus' }), { required: true }) +
+        field('fbn_date', 'التاريخ', input('fbn_date', { type: 'date', value: U.today() })) +
+      '</div>' +
+      field('fbn_note', 'سبب المكافأة', input('fbn_note', { type: 'text', placeholder: 'مثال: أداء ممتاز' }), { span: true });
+    openModalWithFooter({
+      title: 'مكافأة عمل', sub: 'تُضاف لتغطية مستحقات الشهر', body: body, saveLabel: 'تسجيل المكافأة',
+      onMount: function (ov) {
+        var state = { empId: emp.id, dueId: selectedDueId };
+        function rebuildDues() {
+          var e = db.employees.find(function (x) { return x.id === U.$('fbn_emp').value; });
+          if (!e) return;
+          U.$('fbn_due').innerHTML = D.duesSorted(e).map(function (d) { return '<option value="' + d.id + '">' + I.monthName(d.month) + ' ' + d.year + ' — متبقٍ ' + U.fmt(D.dueRem(d)) + ' ر.س</option>'; }).join('');
+          state.empId = e.id; state.dueId = U.$('fbn_due').value; recalc();
+        }
+        function recalc() {
+          var e = db.employees.find(function (x) { return x.id === state.empId; });
+          var d = e && e.dues.find(function (x) { return x.id === state.dueId; });
+          if (!d) return;
+          U.$('fbn_v_amount').textContent = U.fmt(d.amount) + ' ر.س';
+          U.$('fbn_v_bonus').textContent = '+' + U.fmt(D.bonusSum(d)) + ' ر.س';
+          U.$('fbn_v_rem').textContent = U.fmt(D.dueRem(d)) + ' ر.س';
+        }
+        U.$('fbn_emp').addEventListener('change', rebuildDues);
+        U.$('fbn_due').addEventListener('change', function () { state.dueId = U.$('fbn_due').value; recalc(); });
+        recalc();
+        ov.querySelector('[data-save]').addEventListener('click', function () {
+          var amt = Number(U.$('fbn_amount').value);
+          var date = U.$('fbn_date').value;
+          var note = U.$('fbn_note').value.trim();
+          if (!(amt > 0) || !date) { U.toast('يرجى إدخال المبلغ والتاريخ', 'err'); return; }
+          if (!global.App.canMutate()) return;
+          var e = S.getDB().employees.find(function (x) { return x.id === state.empId; });
+          var d = e.dues.find(function (x) { return x.id === state.dueId; });
+          if (amt > D.dueRem(d) + 0.001) { U.toast('المبلغ أكبر من المتبقي', 'err'); return; }
+          runSave(ov, 'تم تسجيل المكافأة', async function () {
+            d.bonuses = d.bonuses || [];
+            d.bonuses.push({ id: U.uid(), amount: amt, date: date, note: note, recordedBy: S.currentUsername() });
+            await S.persist();
+            App.refresh();
+          });
+        });
+      }
+    });
+  }
+
   global.Forms = {
     openEmployee: openEmployee, openDue: openDue, openAdvance: openAdvance,
     openPay: openPay, openMeal: openMeal, openViolation: openViolation,
-    openDocument: openDocument, openPhoto: openPhoto
+    openDocument: openDocument, openPhoto: openPhoto,
+    openPenalty: openPenalty, openBonus: openBonus
   };
 })(window);

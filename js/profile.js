@@ -1,4 +1,4 @@
-/* profile.js — the employee's world: overview, payroll, attendance, documents, notes, photo. */
+/* profile.js — the employee's world: overview, payroll, attendance, documents, notes, penalties, bonuses. */
 (function (global) {
   'use strict';
 
@@ -8,12 +8,15 @@
   var D = global.Domain;
   var UI = global.UI;
   var C = global.Charts;
+  var OD = global.OrgData;
 
   var TABS = [
     { id: 'overview',   label: 'نظرة عامة', icon: 'grid' },
     { id: 'payroll',    label: 'الرواتب',    icon: 'wallet' },
     { id: 'attendance', label: 'الحضور',     icon: 'fingerprint' },
     { id: 'documents',  label: 'المستندات',  icon: 'folder' },
+    { id: 'penalties',  label: 'جزاءات',     icon: 'alert' },
+    { id: 'bonuses',    label: 'مكافآت',     icon: 'award' },
     { id: 'notes',      label: 'ملاحظات',    icon: 'file-text' }
   ];
 
@@ -32,6 +35,8 @@
                   : emp.dues.length === 0 ? ''
                   : 'due';
 
+    var orgLabel = emp.orgRole ? OD.roleLabel(emp.orgRole) : null;
+
     var actions = '';
     if (tab === 'payroll') {
       actions =
@@ -45,6 +50,10 @@
       actions = '<button class="btn primary" type="button" data-act="add-doc" data-mutate>' + UI.icon('file-plus', 15) + ' إضافة مستند</button>';
     } else if (tab === 'attendance') {
       actions = '<button class="btn primary" type="button" data-act="violation" data-mutate>' + UI.icon('fingerprint', 15) + ' تسجيل مخالفة</button>';
+    } else if (tab === 'penalties') {
+      actions = '<button class="btn primary" type="button" data-act="penalty" data-mutate>' + UI.icon('alert', 15) + ' تسجيل جزاء</button>';
+    } else if (tab === 'bonuses') {
+      actions = '<button class="btn primary" type="button" data-act="bonus" data-mutate>' + UI.icon('award', 15) + ' تسجيل مكافأة</button>';
     } else {
       actions =
         '<button class="btn primary" type="button" data-act="pay" data-mutate>' + UI.icon('cash', 15) + ' تسجيل دفعة</button>' +
@@ -72,8 +81,10 @@
         '</div>' +
         '<h1 class="profile-name">' + U.esc(emp.name) + '</h1>' +
         (emp.jobTitle ? '<div class="profile-role">' + U.esc(emp.jobTitle) + '</div>' : '') +
+        (orgLabel ? '<div class="profile-role" style="color:var(--brand)">' + U.esc(orgLabel) + '</div>' : '') +
         '<div class="profile-meta">' +
           '<span>' + UI.icon('cash', 12) + ' <b>' + U.fmt(emp.salary) + '</b> ر.س/شهر</span>' +
+          (emp.insured ? '<span style="color:var(--paid)">' + UI.icon('shield', 12) + ' <b>مؤمن بالكامل</b></span>' : '') +
           (emp.phone ? '<span>' + UI.icon('phone', 12) + ' <b>' + U.esc(emp.phone) + '</b></span>' : '') +
           (emp.hireDate ? '<span>' + UI.icon('calendar', 12) + ' ابتدأ ' + U.shortDate(emp.hireDate) + '</span>' : '') +
           '<span>' + UI.icon('layers', 12) + ' <b>' + emp.dues.length + '</b> شهر مسجّل</span>' +
@@ -114,6 +125,8 @@
         '<div class="bd-row"><div class="bd-ic pay">' + UI.icon('cash', 13) + '</div><div class="bd-lbl">المدفوع</div><div class="bd-val">' + U.fmt(totals.totalPaid) + ' ر.س</div></div>' +
         '<div class="bd-row"><div class="bd-ic adv">' + UI.icon('wallet', 13) + '</div><div class="bd-lbl">السلف (' + totals.advCount + ')</div><div class="bd-val">' + U.fmt(totals.totalAdv) + ' ر.س</div></div>' +
         '<div class="bd-row"><div class="bd-ic ded">' + UI.icon('fingerprint', 13) + '</div><div class="bd-lbl">خصومات</div><div class="bd-val">' + U.fmt(totals.totalRebate) + ' ر.س</div></div>' +
+        (totals.totalPenalties ? '<div class="bd-row"><div class="bd-ic ded">' + UI.icon('alert', 13) + '</div><div class="bd-lbl">جزاءات</div><div class="bd-val" style="color:var(--due)">' + U.fmt(totals.totalPenalties) + ' ر.س</div></div>' : '') +
+        (totals.totalBonuses ? '<div class="bd-row"><div class="bd-ic pay">' + UI.icon('award', 13) + '</div><div class="bd-lbl">مكافآت</div><div class="bd-val" style="color:var(--paid)">+' + U.fmt(totals.totalBonuses) + ' ر.س</div></div>' : '') +
         '<div class="bd-row total"><div class="bd-ic base" style="background:var(--surface-2);color:var(--ink-3)">' + UI.icon('receipt', 13) + '</div><div class="bd-lbl">المتبقي</div><div class="bd-val">' + U.fmt(totals.remaining) + ' ر.س</div></div>' +
       '</div>' +
     '</section>';
@@ -142,6 +155,7 @@
 
     html += '<div class="overview-col">';
 
+    /* Personal info */
     html += '<section class="card id-card">' +
       '<div class="id-card-head">' +
         '<div><div class="card-title">البيانات الشخصية</div><div class="card-sub">المعلومات التعريفية</div></div>' +
@@ -150,14 +164,48 @@
       '<div class="id-body">' +
         '<div class="id-field"><div class="idf-lbl">الاسم</div><div class="idf-val">' + U.esc(emp.name) + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">المسمى الوظيفي</div><div class="idf-val ' + (emp.jobTitle ? '' : 'empty') + '">' + U.esc(emp.jobTitle || 'غير محدد') + '</div></div>' +
+        '<div class="id-field"><div class="idf-lbl">الدور التنظيمي</div><div class="idf-val ' + (emp.orgRole ? '' : 'empty') + '">' + U.esc(emp.orgRole ? OD.roleLabel(emp.orgRole) : 'غير معيّن') + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">رقم الهوية</div><div class="idf-val ltr ' + (emp.nationalId ? '' : 'empty') + '">' + U.esc(emp.nationalId || 'غير مسجّل') + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">انتهاء الهوية</div><div class="idf-val ' + (emp.idExpiry ? '' : 'empty') + '">' + (emp.idExpiry ? U.shortDate(emp.idExpiry) : 'غير مسجّل') + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">الجوال</div><div class="idf-val ltr ' + (emp.phone ? '' : 'empty') + '">' + U.esc(emp.phone || 'غير مسجّل') + '</div></div>' +
+        '<div class="id-field"><div class="idf-lbl">البريد الإلكتروني</div><div class="idf-val ltr ' + (emp.email ? '' : 'empty') + '">' + U.esc(emp.email || 'غير مسجّل') + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">تاريخ المباشرة</div><div class="idf-val ' + (emp.hireDate ? '' : 'empty') + '">' + (emp.hireDate ? U.shortDate(emp.hireDate) : 'غير مسجّل') + '</div></div>' +
         '<div class="id-field"><div class="idf-lbl">الكفالة</div><div class="idf-val">' + (emp.sponsor === 'non' ? 'غير مكفول' : 'مكفول') + '</div></div>' +
-        '<div class="id-field"><div class="idf-lbl">الراتب الشهري</div><div class="idf-val ltr">' + U.fmt(emp.salary) + ' ر.س</div></div>' +
+        '<div class="id-field"><div class="idf-lbl">الراتب الأساسي</div><div class="idf-val ltr">' + U.fmt(emp.salaryBase != null ? emp.salaryBase : emp.salary) + ' ر.س</div></div>' +
+        '<div class="id-field"><div class="idf-lbl">البدلات</div><div class="idf-val ltr">' + U.fmt(emp.salaryAllowances || 0) + ' ر.س</div></div>' +
+        '<div class="id-field"><div class="idf-lbl">التأمين</div><div class="idf-val">' + (emp.insured ? '<span style="color:var(--paid);font-weight:700">مؤمن بالكامل</span>' : 'غير مؤمن') + '</div></div>' +
       '</div>' +
     '</section>';
+
+    /* Sponsor info if not sponsored */
+    if (emp.sponsor === 'non' && emp.sponsorData) {
+      var sp = emp.sponsorData;
+      html += '<section class="card split-card">' +
+        '<div class="card-head"><div><div class="card-title">بيانات الكفيل</div><div class="card-sub">معلومات الكفيل والملاحظات</div></div></div>' +
+        '<div class="id-body" style="padding:0">' +
+          '<div class="id-field"><div class="idf-lbl">اسم الكفيل</div><div class="idf-val ' + (sp.name ? '' : 'empty') + '">' + U.esc(sp.name || 'غير مسجّل') + '</div></div>' +
+          '<div class="id-field"><div class="idf-lbl">رقم الهوية</div><div class="idf-val ltr ' + (sp.idNumber ? '' : 'empty') + '">' + U.esc(sp.idNumber || 'غير مسجّل') + '</div></div>' +
+          '<div class="id-field"><div class="idf-lbl">الجوال</div><div class="idf-val ltr ' + (sp.phone ? '' : 'empty') + '">' + U.esc(sp.phone || 'غير مسجّل') + '</div></div>' +
+          '<div class="id-field"><div class="idf-lbl">صلة القرابة</div><div class="idf-val ' + (sp.relation ? '' : 'empty') + '">' + U.esc(sp.relation || 'غير مسجّل') + '</div></div>' +
+          (sp.note ? '<div class="id-field" style="grid-column:1/-1"><div class="idf-lbl">ملاحظة</div><div class="idf-val">' + U.esc(sp.note) + '</div></div>' : '') +
+        '</div>' +
+      '</section>';
+    }
+
+    /* Bank info */
+    if (emp.bankAccount && (emp.bankAccount.bankName || emp.bankAccount.iban || emp.bankAccount.accountNumber)) {
+      var bk = emp.bankAccount;
+      html += '<section class="card split-card">' +
+        '<div class="card-head"><div><div class="card-title">الحساب البنكي</div><div class="card-sub">بيانات التحويل</div></div></div>' +
+        '<div class="id-body" style="padding:0">' +
+          '<div class="id-field"><div class="idf-lbl">البنك</div><div class="idf-val">' + U.esc(bk.bankName || '—') + '</div></div>' +
+          '<div class="id-field"><div class="idf-lbl">المستفيد</div><div class="idf-val">' + U.esc(bk.beneficiary || '—') + '</div></div>' +
+          (bk.iban ? '<div class="id-field" style="grid-column:1/-1"><div class="idf-lbl">IBAN</div><div class="idf-val ltr">' + U.esc(bk.iban) + '</div></div>' : '') +
+          (bk.accountNumber ? '<div class="id-field" style="grid-column:1/-1"><div class="idf-lbl">رقم الحساب</div><div class="idf-val ltr">' + U.esc(bk.accountNumber) + '</div></div>' : '') +
+          (bk.note ? '<div class="id-field" style="grid-column:1/-1"><div class="idf-lbl">ملاحظات</div><div class="idf-val">' + U.esc(bk.note) + '</div></div>' : '') +
+        '</div>' +
+      '</section>';
+    }
 
     if (last && last.due) {
       var comp = D.dueComposition(last.due);
@@ -174,6 +222,7 @@
           '<div class="bd-row"><div class="bd-lbl">المبلغ</div><div class="bd-val">' + U.fmt(comp.amount) + ' ر.س</div></div>' +
           '<div class="bd-row"><div class="bd-lbl">المدفوع</div><div class="bd-val" style="color:var(--paid)">' + U.fmt(comp.paid) + ' ر.س</div></div>' +
           '<div class="bd-row"><div class="bd-lbl">السلف + خصومات</div><div class="bd-val" style="color:var(--due)">' + U.fmt(comp.adv + comp.ded) + ' ر.س</div></div>' +
+          (comp.bonuses ? '<div class="bd-row"><div class="bd-lbl">مكافآت</div><div class="bd-val" style="color:var(--paid)">+' + U.fmt(comp.bonuses) + ' ر.س</div></div>' : '') +
           '<div class="bd-row total"><div class="bd-lbl">المتبقي</div><div class="bd-val">' + U.fmt(comp.remaining) + ' ر.س</div></div>' +
         '</div>' +
       '</section>';
@@ -223,8 +272,18 @@
           ' <button type="button" data-del="meal|' + m.id + '" data-due="' + due.id + '" data-mutate>' + UI.icon('x', 10) + '</button>' +
         '</span>';
       }).join('');
+      var penChips = (due.penalties || []).map(function (p) {
+        return '<span class="chip reb">جزاء' + (p.note ? ' (' + U.esc(p.note) + ')' : '') + ' <b>' + U.fmt(p.amount) + ' ر.س</b>' +
+          ' <button type="button" data-del="penalty|' + p.id + '" data-due="' + due.id + '" data-mutate>' + UI.icon('x', 10) + '</button>' +
+        '</span>';
+      }).join('');
+      var bonChips = (due.bonuses || []).map(function (b) {
+        return '<span class="chip pay">مكافأة' + (b.note ? ' (' + U.esc(b.note) + ')' : '') + ' <b>' + U.fmt(b.amount) + ' ر.س</b>' +
+          ' <button type="button" data-del="bonus|' + b.id + '" data-due="' + due.id + '" data-mutate>' + UI.icon('x', 10) + '</button>' +
+        '</span>';
+      }).join('');
 
-      var anyChips = advChips || payChips || rebChips || mealChips;
+      var anyChips = advChips || payChips || rebChips || mealChips || penChips || bonChips;
 
       return '<div class="month-block" data-month="' + due.id + '">' +
         '<div class="month-head">' +
@@ -251,6 +310,8 @@
                 (payChips ? '<div class="chips-label-row" style="margin-top:10px">' + UI.icon('cash', 10) + ' الدفعات</div><div class="chips-list">' + payChips + '</div>' : '') +
                 (rebChips ? '<div class="chips-label-row" style="margin-top:10px">' + UI.icon('fingerprint', 10) + ' المخالفات</div><div class="chips-list">' + rebChips + '</div>' : '') +
                 (mealChips ? '<div class="chips-label-row" style="margin-top:10px">' + UI.icon('utensils', 10) + ' الوجبات</div><div class="chips-list">' + mealChips + '</div>' : '') +
+                (penChips ? '<div class="chips-label-row" style="margin-top:10px">' + UI.icon('alert', 10) + ' الجزاءات</div><div class="chips-list">' + penChips + '</div>' : '') +
+                (bonChips ? '<div class="chips-label-row" style="margin-top:10px">' + UI.icon('award', 10) + ' المكافآت</div><div class="chips-list">' + bonChips + '</div>' : '') +
               '</div>'
             : '<div style="padding:16px 0;text-align:center;color:var(--ink-3);font-size:10.5px">لا عمليات مسجّلة لهذا الشهر بعد</div>') +
           '<div class="month-actions">' +
@@ -258,6 +319,8 @@
             '<button class="btn sm" type="button" data-advance="' + due.id + '" data-mutate>' + UI.icon('wallet', 13) + ' سلفة</button>' +
             '<button class="btn sm" type="button" data-meal="' + due.id + '" data-mutate>' + UI.icon('utensils', 13) + ' وجبة</button>' +
             '<button class="btn sm" type="button" data-violation="' + due.id + '" data-mutate>' + UI.icon('fingerprint', 13) + ' مخالفة</button>' +
+            '<button class="btn sm" type="button" data-penalty="' + due.id + '" data-mutate>' + UI.icon('alert', 13) + ' جزاء</button>' +
+            '<button class="btn sm" type="button" data-bonus="' + due.id + '" data-mutate>' + UI.icon('award', 13) + ' مكافأة</button>' +
             '<button class="btn sm ghost" type="button" data-edit-due="' + due.id + '" data-mutate>' + UI.icon('edit', 13) + ' تعديل</button>' +
             '<button class="btn sm ghost danger" type="button" data-del-due="' + due.id + '" data-mutate>' + UI.icon('trash', 13) + ' حذف</button>' +
           '</div>' +
@@ -381,6 +444,90 @@
   }
 
   /* ============================================================
+   * TAB: PENALTIES (جزاءات)
+   * ============================================================ */
+  function tabPenalties(emp) {
+    var all = [];
+    (emp.dues || []).forEach(function (d) {
+      (d.penalties || []).forEach(function (p) {
+        all.push({ p: p, due: d });
+      });
+    });
+    all.sort(function (a, b) { return String(b.p.date || '').localeCompare(String(a.p.date || '')); });
+
+    var totalPen = all.reduce(function (s, x) { return s + (Number(x.p.amount) || 0); }, 0);
+
+    var html = '<div class="att-stats">' +
+      '<div class="att-stat due"><div class="as-lbl">' + UI.icon('alert', 12) + ' عدد الجزاءات</div><div class="as-val"><span class="v">' + all.length + '</span></div></div>' +
+      '<div class="att-stat brand"><div class="as-lbl">' + UI.icon('receipt', 12) + ' مجموع الجزاءات</div><div class="as-val"><span class="v">' + U.fmt(totalPen) + '</span><span class="u">ر.س</span></div></div>' +
+    '</div>';
+
+    if (!all.length) {
+      return html + UI.emptyState('alert', 'لا جزاءات', 'لا توجد جزاءات مسجّلة لهذا الموظف.',
+        '<button class="btn primary" data-act="penalty" data-mutate>' + UI.icon('plus', 16) + ' تسجيل جزاء</button>');
+    }
+
+    html += '<section class="card split-card">' +
+      '<div class="card-head"><div><div class="card-title">سجل الجزاءات</div><div class="card-sub">' + all.length + ' جزاء</div></div></div>' +
+      '<div class="note-list">' + all.map(function (x) {
+        return '<div class="note-item">' +
+          '<div class="bd-ic ded" style="width:28px;height:28px;border-radius:8px;background:var(--due-soft);color:var(--due);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('alert', 14) + '</div>' +
+          '<div style="flex:1">' +
+            '<div style="font-size:12px;font-weight:600;color:var(--ink)">' + (x.p.note ? U.esc(x.p.note) : 'جزاء') + '</div>' +
+            '<div class="ni-meta">' + I.monthName(x.due.month) + ' ' + x.due.year + ' · ' + U.esc(x.p.date || '') + (x.p.recordedBy ? ' · ' + U.esc(S.userDisplay(x.p.recordedBy)) : '') + '</div>' +
+          '</div>' +
+          '<div style="font-size:14px;font-weight:700;color:var(--due);font-variant-numeric:tabular-nums;direction:ltr">−' + U.fmt(x.p.amount) + '</div>' +
+          '<button class="icon-btn sm danger" type="button" data-del-penalty="' + U.esc(x.p.id) + '" data-due="' + U.esc(x.due.id) + '" data-mutate>' + UI.icon('trash', 12) + '</button>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</section>';
+
+    return html;
+  }
+
+  /* ============================================================
+   * TAB: BONUSES (مكافآت)
+   * ============================================================ */
+  function tabBonuses(emp) {
+    var all = [];
+    (emp.dues || []).forEach(function (d) {
+      (d.bonuses || []).forEach(function (b) {
+        all.push({ b: b, due: d });
+      });
+    });
+    all.sort(function (a, b) { return String(b.b.date || '').localeCompare(String(a.b.date || '')); });
+
+    var totalBon = all.reduce(function (s, x) { return s + (Number(x.b.amount) || 0); }, 0);
+
+    var html = '<div class="att-stats">' +
+      '<div class="att-stat paid"><div class="as-lbl">' + UI.icon('award', 12) + ' عدد المكافآت</div><div class="as-val"><span class="v">' + all.length + '</span></div></div>' +
+      '<div class="att-stat brand"><div class="as-lbl">' + UI.icon('receipt', 12) + ' مجموع المكافآت</div><div class="as-val"><span class="v" style="color:var(--paid)">' + U.fmt(totalBon) + '</span><span class="u">ر.س</span></div></div>' +
+    '</div>';
+
+    if (!all.length) {
+      return html + UI.emptyState('award', 'لا مكافآت', 'لا توجد مكافآت مسجّلة لهذا الموظف.',
+        '<button class="btn primary" data-act="bonus" data-mutate>' + UI.icon('plus', 16) + ' تسجيل مكافأة</button>');
+    }
+
+    html += '<section class="card split-card">' +
+      '<div class="card-head"><div><div class="card-title">سجل المكافآت</div><div class="card-sub">' + all.length + ' مكافأة</div></div></div>' +
+      '<div class="note-list">' + all.map(function (x) {
+        return '<div class="note-item">' +
+          '<div class="bd-ic pay" style="width:28px;height:28px;border-radius:8px;background:var(--paid-soft);color:var(--paid);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('award', 14) + '</div>' +
+          '<div style="flex:1">' +
+            '<div style="font-size:12px;font-weight:600;color:var(--ink)">' + (x.b.note ? U.esc(x.b.note) : 'مكافأة') + '</div>' +
+            '<div class="ni-meta">' + I.monthName(x.due.month) + ' ' + x.due.year + ' · ' + U.esc(x.b.date || '') + (x.b.recordedBy ? ' · ' + U.esc(S.userDisplay(x.b.recordedBy)) : '') + '</div>' +
+          '</div>' +
+          '<div style="font-size:14px;font-weight:700;color:var(--paid);font-variant-numeric:tabular-nums;direction:ltr">+' + U.fmt(x.b.amount) + '</div>' +
+          '<button class="icon-btn sm danger" type="button" data-del-bonus="' + U.esc(x.b.id) + '" data-due="' + U.esc(x.due.id) + '" data-mutate>' + UI.icon('trash', 12) + '</button>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</section>';
+
+    return html;
+  }
+
+  /* ============================================================
    * TAB: NOTES
    * ============================================================ */
   function tabNotes(emp) {
@@ -431,6 +578,8 @@
         (tab === 'payroll' ? tabPayroll(emp)
         : tab === 'attendance' ? tabAttendance(emp)
         : tab === 'documents' ? tabDocuments(emp)
+        : tab === 'penalties' ? tabPenalties(emp)
+        : tab === 'bonuses' ? tabBonuses(emp)
         : tab === 'notes' ? tabNotes(emp)
         : tabOverview(emp)) +
       '</div>' +
@@ -450,6 +599,8 @@
       if (act === 'advance') { if (global.App.canMutate()) global.Forms.openAdvance(emp.id); return; }
       if (act === 'meal') { if (global.App.canMutate()) global.Forms.openMeal(emp.id); return; }
       if (act === 'violation') { if (global.App.canMutate()) global.Forms.openViolation(emp.id); return; }
+      if (act === 'penalty') { if (global.App.canMutate()) global.Forms.openPenalty(emp.id); return; }
+      if (act === 'bonus') { if (global.App.canMutate()) global.Forms.openBonus(emp.id); return; }
       if (act === 'add-month') { if (global.App.canMutate()) global.Forms.openDue(emp.id); return; }
       if (act === 'add-doc') { if (global.App.canMutate()) global.Forms.openDocument(emp.id); return; }
       if (act === 'edit') { if (global.App.canMutate()) global.Forms.openEmployee(emp.id); return; }
@@ -473,6 +624,10 @@
       if (meal) { if (global.App.canMutate()) global.Forms.openMeal(emp.id, meal); return; }
       var viol = btn.getAttribute('data-violation');
       if (viol) { if (global.App.canMutate()) global.Forms.openViolation(emp.id, viol); return; }
+      var pen = btn.getAttribute('data-penalty');
+      if (pen) { if (global.App.canMutate()) global.Forms.openPenalty(emp.id, pen); return; }
+      var bon = btn.getAttribute('data-bonus');
+      if (bon) { if (global.App.canMutate()) global.Forms.openBonus(emp.id, bon); return; }
       var editDue = btn.getAttribute('data-edit-due');
       if (editDue) { if (global.App.canMutate()) global.Forms.openDue(emp.id, editDue); return; }
       var delDue = btn.getAttribute('data-del-due');
@@ -513,9 +668,7 @@
             size: 'wide',
             body: '<div style="text-align:center"><img src="' + S.proofUrl(item.proofId) + '" style="max-width:100%;max-height:60vh;border-radius:10px" /></div>'
           });
-        } else {
-          U.toast('لا يوجد إثبات مرفق', 'err');
-        }
+        } else { U.toast('لا يوجد إثبات مرفق', 'err'); }
         return;
       }
 
@@ -529,15 +682,55 @@
         var due2 = emp.dues.find(function (d) { return d.id === dueId2; });
         if (!due2) return;
         UI.confirmAction({
-          title: 'حذف',
-          headline: 'حذف هذه العملية؟',
+          title: 'حذف', headline: 'حذف هذه العملية؟',
           onConfirm: function () {
             return U.withSaveFeedback('تم الحذف', async function () {
               if (kind2 === 'adv') due2.advances = due2.advances.filter(function (a) { return a.id !== ref2; });
               else if (kind2 === 'pay') {
                 var p = due2.proofs[Number(ref2)];
                 if (p) { due2.paidAmount = Math.max(0, (due2.paidAmount || 0) - p.amount); due2.proofs.splice(Number(ref2), 1); }
-              } else if (kind2 === 'meal') due2.meals = due2.meals.filter(function (m) { return m.id !== ref2; });
+              }
+              else if (kind2 === 'meal') due2.meals = due2.meals.filter(function (m) { return m.id !== ref2; });
+              else if (kind2 === 'penalty') due2.penalties = (due2.penalties || []).filter(function (x) { return x.id !== ref2; });
+              else if (kind2 === 'bonus') due2.bonuses = (due2.bonuses || []).filter(function (x) { return x.id !== ref2; });
+              await S.persist();
+              App.refresh();
+            });
+          }
+        });
+        return;
+      }
+
+      var delPen = btn.getAttribute('data-del-penalty');
+      if (delPen) {
+        if (!global.App.canMutate()) return;
+        var dueId3 = btn.getAttribute('data-due');
+        var due3 = emp.dues.find(function (d) { return d.id === dueId3; });
+        if (!due3) return;
+        UI.confirmAction({
+          title: 'حذف الجزاء', headline: 'حذف هذا الجزاء؟', seconds: 3,
+          onConfirm: function () {
+            return U.withSaveFeedback('تم الحذف', async function () {
+              due3.penalties = (due3.penalties || []).filter(function (p) { return p.id !== delPen; });
+              await S.persist();
+              App.refresh();
+            });
+          }
+        });
+        return;
+      }
+
+      var delBon = btn.getAttribute('data-del-bonus');
+      if (delBon) {
+        if (!global.App.canMutate()) return;
+        var dueId4 = btn.getAttribute('data-due');
+        var due4 = emp.dues.find(function (d) { return d.id === dueId4; });
+        if (!due4) return;
+        UI.confirmAction({
+          title: 'حذف المكافأة', headline: 'حذف هذه المكافأة؟', seconds: 3,
+          onConfirm: function () {
+            return U.withSaveFeedback('تم الحذف', async function () {
+              due4.bonuses = (due4.bonuses || []).filter(function (b) { return b.id !== delBon; });
               await S.persist();
               App.refresh();
             });
@@ -599,8 +792,7 @@
       if (btn.hasAttribute('data-add-note')) {
         if (!global.App.canMutate()) return;
         UI.modal({
-          title: 'ملاحظة جديدة',
-          size: 'narrow',
+          title: 'ملاحظة جديدة', size: 'narrow',
           body: '<div class="field"><label>الملاحظة</label><textarea class="input" id="note_text" rows="4" placeholder="اكتب الملاحظة…"></textarea></div>',
           foot: '<button class="btn" data-close-modal>إلغاء</button><button class="btn primary" type="button" data-save-note>حفظ</button>',
           onMount: function (ov) {

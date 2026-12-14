@@ -23,7 +23,6 @@
   var cmdItems = [];
   var cmdIndex = 0;
 
-  /* ---------- splash ---------- */
   function showSplash() {
     if (document.getElementById('bootSplash')) return;
     var el = document.createElement('div');
@@ -44,7 +43,6 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 420);
   }
 
-  /* ---------- periods ---------- */
   function refreshPeriods() {
     var periods = D.listPeriods(S.getDB());
     state.periods = periods;
@@ -83,11 +81,9 @@
     return state.period ? state.period.label : '';
   }
 
-  /* ---------- top bar / nav ---------- */
   function updateTopbar(route) {
     var title = U.$('pageTitle');
     var sub = U.$('pageSub');
-    var name = S.currentUserDisplay();
     var now = new Date();
     var period = periodLabel();
     var tt = '', ss = '';
@@ -99,6 +95,9 @@
     } else if (route.name === 'roster') {
       tt = 'الفريق';
       ss = db.employees.length + ' ' + I.plural(db.employees.length, 'موظف', 'موظفان', 'موظفين', 'موظفاً') + ' · ' + period;
+    } else if (route.name === 'org') {
+      tt = 'الهيكل التنظيمي';
+      ss = 'الأدوار والأقسام ومحطات المطبخ';
     } else if (route.name === 'attendance') {
       tt = 'الحضور';
       var as = D.attendanceSummary(db, state.period);
@@ -154,7 +153,6 @@
     if (chip) chip.classList.toggle('hidden', !S.isDemo());
   }
 
-  /* ---------- period popover ---------- */
   function togglePeriodPopover() {
     if (periodPop) { closePeriodPopover(); return; }
     var btn = U.$('periodBtn');
@@ -204,7 +202,6 @@
     document.removeEventListener('click', onDocClickForPeriod, true);
   }
 
-  /* ---------- viewer guard ---------- */
   function installViewerGuard() {
     document.addEventListener('click', function (e) {
       if (!S.isViewer()) return;
@@ -225,7 +222,6 @@
     return true;
   }
 
-  /* ---------- command palette ---------- */
   function normalize(s) {
     return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
   }
@@ -284,6 +280,7 @@
     var pages = [
       { id: 'overview', label: 'نظرة عامة', sub: 'نبض الشهر والأرقام', icon: 'grid' },
       { id: 'roster', label: 'الفريق', sub: 'كل الموظفين', icon: 'users' },
+      { id: 'org', label: 'الهيكل التنظيمي', sub: 'الأدوار والمحطات', icon: 'building' },
       { id: 'attendance', label: 'الحضور', sub: 'البصمة والمخالفات', icon: 'calendar-check' },
       { id: 'documents', label: 'المستندات', sub: 'الهويات والعقود', icon: 'folder' },
       { id: 'reports', label: 'التقارير', sub: 'كشوف وتصدير', icon: 'chart' }
@@ -292,7 +289,7 @@
       if (match(p.label)) items.push({ group: 'الأقسام', icon: p.icon, label: p.label, sub: p.sub, run: function () { App.go('#/' + p.id); } });
     });
 
-    if (!nq || normalize('إضافة موظف شهر سلفة دفعة وجبة مخالفة مستند').indexOf(nq) >= 0) {
+    if (!nq || normalize('إضافة موظف شهر سلفة دفعة وجبة مخالفة مستند جزاء مكافأة').indexOf(nq) >= 0) {
       var actions = [
         { label: 'موظف جديد', sub: 'إضافة إلى الفريق', icon: 'users-plus', run: function () { if (canMutate()) global.Forms.openEmployee(); } },
         { label: 'شهر راتب', sub: 'مستحق شهري', icon: 'calendar-plus', run: function () { if (canMutate()) global.Forms.openDue(); } },
@@ -300,6 +297,8 @@
         { label: 'تسجيل دفعة', sub: 'دفعة من الراتب', icon: 'cash', run: function () { if (canMutate()) global.Forms.openPay(); } },
         { label: 'خصم وجبة', sub: 'وجبات الموظف', icon: 'utensils', run: function () { if (canMutate()) global.Forms.openMeal(); } },
         { label: 'مخالفة بصمة', sub: 'خصم يوم', icon: 'fingerprint', run: function () { if (canMutate()) global.Forms.openViolation(); } },
+        { label: 'جزاء', sub: 'خصم إضافي', icon: 'alert', run: function () { if (canMutate()) global.Forms.openPenalty(); } },
+        { label: 'مكافأة', sub: 'إضافة رصيد', icon: 'award', run: function () { if (canMutate()) global.Forms.openBonus(); } },
         { label: 'مستند', sub: 'هوية، عقد، شهادة', icon: 'file-plus', run: function () { if (canMutate()) global.Forms.openDocument(); } }
       ];
       actions.forEach(function (a) {
@@ -307,19 +306,17 @@
       });
     }
 
-    if (nq || true) {
-      var emps = db.employees.filter(function (e) {
-        return match(e.name) || match(e.jobTitle || '') || match(e.phone || '');
-      }).slice(0, nq ? 8 : 5);
-      emps.forEach(function (e) {
-        items.push({
-          group: 'الموظفون', icon: 'user', avatar: e, label: e.name,
-          sub: (e.jobTitle || I.roleLabel('') || 'موظف') + (e.salary ? ' · ' + U.fmt(e.salary) + ' ر.س' : ''),
-          side: 'ملف',
-          run: function () { App.go('#/employee/' + encodeURIComponent(e.id) + '/overview'); }
-        });
+    var emps = db.employees.filter(function (e) {
+      return match(e.name) || match(e.jobTitle || '') || match(e.phone || '');
+    }).slice(0, nq ? 8 : 5);
+    emps.forEach(function (e) {
+      items.push({
+        group: 'الموظفون', icon: 'user', avatar: e, label: e.name,
+        sub: (e.jobTitle || 'موظف') + (e.salary ? ' · ' + U.fmt(e.salary) + ' ر.س' : ''),
+        side: 'ملف',
+        run: function () { App.go('#/employee/' + encodeURIComponent(e.id) + '/overview'); }
       });
-    }
+    });
 
     if (nq) {
       var docs = D.flattenDocs(db).filter(function (item) {
@@ -395,7 +392,6 @@
     }
   }
 
-  /* ---------- quick add ---------- */
   function openAddSheet() {
     var items = [
       { label: 'موظف جديد', sub: 'إضافة إلى الفريق', icon: 'users-plus', tone: 'accent', run: function () { global.Forms.openEmployee(); } },
@@ -404,6 +400,8 @@
       { label: 'تسجيل دفعة', sub: 'دفعة من الراتب', icon: 'cash', tone: 'paid', run: function () { global.Forms.openPay(); } },
       { label: 'خصم وجبة', sub: 'مع نسبة خصم الموظف', icon: 'utensils', tone: 'due', run: function () { global.Forms.openMeal(); } },
       { label: 'مخالفة بصمة', sub: 'خصم عن يوم', icon: 'fingerprint', tone: 'accent', run: function () { global.Forms.openViolation(); } },
+      { label: 'جزاء', sub: 'خصم إضافي', icon: 'alert', tone: 'due', run: function () { global.Forms.openPenalty(); } },
+      { label: 'مكافأة', sub: 'إضافة رصيد', icon: 'award', tone: 'paid', run: function () { global.Forms.openBonus(); } },
       { label: 'مستند', sub: 'هوية، عقد، شهادة', icon: 'file-plus', tone: 'info', run: function () { global.Forms.openDocument(); } }
     ];
     var body = '<div class="as-grid">' + items.map(function (it, i) {
@@ -428,7 +426,6 @@
     });
   }
 
-  /* ---------- routing ---------- */
   function parseRoute() {
     var raw = (location.hash || '#/overview').replace(/^#\/?/, '');
     var parts = raw.split('/').filter(Boolean);
@@ -436,7 +433,7 @@
     if (parts[0] === 'employee') {
       return { name: 'employee', id: decodeURIComponent(parts[1] || ''), tab: parts[2] || 'overview', key: 'employee/' + (parts[1] || '') + '/' + (parts[2] || 'overview') };
     }
-    var allowed = { overview: 1, roster: 1, attendance: 1, documents: 1, reports: 1 };
+    var allowed = { overview: 1, roster: 1, org: 1, attendance: 1, documents: 1, reports: 1 };
     if (allowed[parts[0]]) return { name: parts[0], key: parts[0] };
     return { name: 'overview', key: 'overview' };
   }
@@ -454,6 +451,7 @@
 
     if (route.name === 'overview' && global.Dashboard) global.Dashboard.render(view, ctx);
     else if (route.name === 'roster' && global.Roster) global.Roster.render(view, ctx);
+    else if (route.name === 'org' && global.Org) global.Org.render(view, ctx);
     else if (route.name === 'attendance' && global.Attendance) global.Attendance.render(view, ctx);
     else if (route.name === 'documents' && global.Documents) global.Documents.render(view, ctx);
     else if (route.name === 'reports' && global.Reports) global.Reports.render(view, ctx);
@@ -511,7 +509,6 @@
     else location.hash = hash;
   }
 
-  /* ---------- shell wiring ---------- */
   function wireShell() {
     if (shellWired) return;
     shellWired = true;
@@ -569,7 +566,6 @@
     });
   }
 
-  /* ---------- boot ---------- */
   function enter() {
     wireShell();
     refreshPeriods();
