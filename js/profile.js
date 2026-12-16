@@ -1,4 +1,4 @@
-/* profile.js — the employee's world: overview, payroll, attendance, documents, notes, penalties, bonuses. */
+/* profile.js — the employee's world: overview, payroll, attendance, documents, penalties, bonuses, notes. */
 (function (global) {
   'use strict';
 
@@ -155,7 +155,6 @@
 
     html += '<div class="overview-col">';
 
-    /* Personal info */
     html += '<section class="card id-card">' +
       '<div class="id-card-head">' +
         '<div><div class="card-title">البيانات الشخصية</div><div class="card-sub">المعلومات التعريفية</div></div>' +
@@ -177,7 +176,6 @@
       '</div>' +
     '</section>';
 
-    /* Sponsor info if not sponsored */
     if (emp.sponsor === 'non' && emp.sponsorData) {
       var sp = emp.sponsorData;
       html += '<section class="card split-card">' +
@@ -192,7 +190,6 @@
       '</section>';
     }
 
-    /* Bank info */
     if (emp.bankAccount && (emp.bankAccount.bankName || emp.bankAccount.iban || emp.bankAccount.accountNumber)) {
       var bk = emp.bankAccount;
       html += '<section class="card split-card">' +
@@ -263,6 +260,7 @@
         var rec = due.attendance[k];
         return '<span class="chip reb">مخالفة يوم ' + k + ' (' + I.kind(rec.kind).short + ') <b>' + U.fmt(rec.rebate) + ' ر.س</b>' +
           (rec.proofId ? ' <button type="button" data-view="fp|' + k + '" data-due="' + due.id + '">' + UI.icon('eye', 10) + '</button>' : '') +
+          ' <button type="button" data-del="fp|' + k + '" data-due="' + due.id + '" data-mutate>' + UI.icon('x', 10) + '</button>' +
         '</span>';
       }).join('');
       var mealChips = (due.meals || []).map(function (m) {
@@ -444,17 +442,14 @@
   }
 
   /* ============================================================
-   * TAB: PENALTIES (جزاءات)
+   * TAB: PENALTIES
    * ============================================================ */
   function tabPenalties(emp) {
     var all = [];
     (emp.dues || []).forEach(function (d) {
-      (d.penalties || []).forEach(function (p) {
-        all.push({ p: p, due: d });
-      });
+      (d.penalties || []).forEach(function (p) { all.push({ p: p, due: d }); });
     });
     all.sort(function (a, b) { return String(b.p.date || '').localeCompare(String(a.p.date || '')); });
-
     var totalPen = all.reduce(function (s, x) { return s + (Number(x.p.amount) || 0); }, 0);
 
     var html = '<div class="att-stats">' +
@@ -471,7 +466,7 @@
       '<div class="card-head"><div><div class="card-title">سجل الجزاءات</div><div class="card-sub">' + all.length + ' جزاء</div></div></div>' +
       '<div class="note-list">' + all.map(function (x) {
         return '<div class="note-item">' +
-          '<div class="bd-ic ded" style="width:28px;height:28px;border-radius:8px;background:var(--due-soft);color:var(--due);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('alert', 14) + '</div>' +
+          '<div style="width:28px;height:28px;border-radius:8px;background:var(--due-soft);color:var(--due);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('alert', 14) + '</div>' +
           '<div style="flex:1">' +
             '<div style="font-size:12px;font-weight:600;color:var(--ink)">' + (x.p.note ? U.esc(x.p.note) : 'جزاء') + '</div>' +
             '<div class="ni-meta">' + I.monthName(x.due.month) + ' ' + x.due.year + ' · ' + U.esc(x.p.date || '') + (x.p.recordedBy ? ' · ' + U.esc(S.userDisplay(x.p.recordedBy)) : '') + '</div>' +
@@ -486,17 +481,14 @@
   }
 
   /* ============================================================
-   * TAB: BONUSES (مكافآت)
+   * TAB: BONUSES
    * ============================================================ */
   function tabBonuses(emp) {
     var all = [];
     (emp.dues || []).forEach(function (d) {
-      (d.bonuses || []).forEach(function (b) {
-        all.push({ b: b, due: d });
-      });
+      (d.bonuses || []).forEach(function (b) { all.push({ b: b, due: d }); });
     });
     all.sort(function (a, b) { return String(b.b.date || '').localeCompare(String(a.b.date || '')); });
-
     var totalBon = all.reduce(function (s, x) { return s + (Number(x.b.amount) || 0); }, 0);
 
     var html = '<div class="att-stats">' +
@@ -513,7 +505,7 @@
       '<div class="card-head"><div><div class="card-title">سجل المكافآت</div><div class="card-sub">' + all.length + ' مكافأة</div></div></div>' +
       '<div class="note-list">' + all.map(function (x) {
         return '<div class="note-item">' +
-          '<div class="bd-ic pay" style="width:28px;height:28px;border-radius:8px;background:var(--paid-soft);color:var(--paid);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('award', 14) + '</div>' +
+          '<div style="width:28px;height:28px;border-radius:8px;background:var(--paid-soft);color:var(--paid);display:grid;place-items:center;flex:0 0 auto">' + UI.icon('award', 14) + '</div>' +
           '<div style="flex:1">' +
             '<div style="font-size:12px;font-weight:600;color:var(--ink)">' + (x.b.note ? U.esc(x.b.note) : 'مكافأة') + '</div>' +
             '<div class="ni-meta">' + I.monthName(x.due.month) + ' ' + x.due.year + ' · ' + U.esc(x.b.date || '') + (x.b.recordedBy ? ' · ' + U.esc(S.userDisplay(x.b.recordedBy)) : '') + '</div>' +
@@ -693,6 +685,9 @@
               else if (kind2 === 'meal') due2.meals = due2.meals.filter(function (m) { return m.id !== ref2; });
               else if (kind2 === 'penalty') due2.penalties = (due2.penalties || []).filter(function (x) { return x.id !== ref2; });
               else if (kind2 === 'bonus') due2.bonuses = (due2.bonuses || []).filter(function (x) { return x.id !== ref2; });
+              else if (kind2 === 'fp') {
+                if (due2.attendance) delete due2.attendance[Number(ref2)];
+              }
               await S.persist();
               App.refresh();
             });

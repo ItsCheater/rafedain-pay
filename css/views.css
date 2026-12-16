@@ -391,7 +391,6 @@
 .org-emp-more{font-size:9.5px;font-weight:700;color:var(--brand);padding:2px 6px;border-radius:20px;background:var(--brand-soft);border:1px solid var(--brand-line)}
 .org-role-empty{font-size:9.5px;color:var(--ink-4);font-weight:600;padding-top:2px;font-style:italic}
 
-/* Station card (kitchen) */
 .org-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .org-station{
   border:1px solid var(--line);border-radius:18px;background:var(--surface-2);
@@ -415,7 +414,6 @@
 .org-station-title small{display:block;font-size:9.5px;color:var(--ink-3);line-height:1.4;letter-spacing:.01em}
 .org-station-count{font-size:10.5px;font-weight:700;color:var(--ink-3);padding:2px 8px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
 
-/* Role panel (modal) */
 .org-panel-role-head{display:flex;align-items:center;gap:13px;padding:6px 0 14px}
 .org-panel-role-ic{
   width:48px;height:48px;border-radius:13px;display:grid;place-items:center;
@@ -450,12 +448,9 @@
 .org-group.collapsed .org-roles,
 .org-group.collapsed .org-stations{display:none}
 
-/* Reduced motion for org */
 @media (prefers-reduced-motion: reduce){
   .org-group,.org-role{animation:none!important}
 }
-
-/* Responsive */
 @media(max-width:900px){
   .org-roles{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   .org-stations{grid-template-columns:1fr}
