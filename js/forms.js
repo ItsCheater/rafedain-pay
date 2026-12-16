@@ -90,7 +90,7 @@
   }
 
   /* ============================================================
-   * 1. EMPLOYEE (full — salary breakdown, sponsor, contact, bank, org, docs, photo)
+   * 1. EMPLOYEE
    * ============================================================ */
   function openEmployee(empId) {
     if (!global.App.canMutate()) return;
@@ -169,17 +169,6 @@
       '<div class="form-section"><div class="form-section-title">' + UI.icon('camera', 14) + ' صورة الموظف</div>' +
         fileDrop('fe_photo', 'اختياري — تظهر في بطاقته وملفه') +
       '</div>' +
-
-      (editing
-        ? '<div class="form-section"><div class="form-section-title">' + UI.icon('folder', 14) + ' المستندات</div>' +
-            '<div style="font-size:11px;color:var(--ink-3);margin-bottom:10px">لإضافة/تعديل المستندات، استخدم تبويب "المستندات" في ملف الموظف.</div>' +
-            ((emp.documents && emp.documents.length)
-              ? '<div class="org-panel-list">' + emp.documents.map(function (d) {
-                  return '<div class="org-panel-item"><div class="org-panel-emp"><div class="org-panel-emp-txt"><b>' + U.esc(d.title) + '</b><small>' + I.docType(d.type).label + '</small></div></div></div>';
-                }).join('') + '</div>'
-              : '<div style="font-size:11px;color:var(--ink-3)">لا مستندات مضافة</div>') +
-          '</div>'
-        : '') +
       '';
 
     openModalWithFooter({
@@ -275,6 +264,8 @@
               payload.dues = [];
               payload.documents = [];
               payload.notes = [];
+              payload.stopHistory = [];
+              payload.active = true;
               payload.photoUrl = photo.dataUrl || null;
               db.employees.push(payload);
             }
@@ -812,7 +803,7 @@
   }
 
   /* ============================================================
-   * 9. PENALTY (جزاء)
+   * 9. PENALTY
    * ============================================================ */
   function openPenalty(empId, dueId) {
     if (!global.App.canMutate()) return;
@@ -885,7 +876,7 @@
   }
 
   /* ============================================================
-   * 10. BONUS (مكافأة)
+   * 10. BONUS
    * ============================================================ */
   function openBonus(empId, dueId) {
     if (!global.App.canMutate()) return;
@@ -957,10 +948,254 @@
     });
   }
 
+  /* ============================================================
+   * 11. STOP EMPLOYEE (إيقاف عن العمل)
+   * ============================================================ */
+  function openStop(empId) {
+    if (!global.App.canMutate()) return;
+    var emp = S.getDB().employees.find(function (e) { return e.id === empId; });
+    if (!emp) return;
+    if (emp.active === false) { U.toast('الموظف موقوف بالفعل', 'err'); return; }
+
+    var body =
+      '<div class="warn-box">' + UI.icon('alert', 15) + '<div>سيتم إخفاء الموظف من كشوف الطباعة وإيقاف إضافة أشهر جديدة له. البيانات الحالية والمستحقات تبقى محفوظة وتُحتسب.</div></div>' +
+      '<div class="form-grid">' +
+        field('fs_date', 'تاريخ الإيقاف', input('fs_date', { type: 'date', value: U.today() }), { required: true }) +
+      '</div>' +
+      field('fs_reason', 'السبب', select('fs_reason', [
+        { value: 'استقالة', label: 'استقالة' },
+        { value: 'إنهاء عقد', label: 'إنهاء عقد' },
+        { value: 'إجازة طويلة', label: 'إجازة طويلة' },
+        { value: 'غياب متكرر', label: 'غياب متكرر' },
+        { value: 'أخرى', label: 'أخرى' }
+      ], 'استقالة'), { required: true }) +
+      field('fs_note', 'ملاحظة (اختياري)', input('fs_note', { type: 'text', placeholder: 'تفاصيل إضافية…' }), { span: true });
+
+    openModalWithFooter({
+      title: 'إيقاف عن العمل — ' + emp.name,
+      sub: 'يمكن إعادة الموظف للعمل لاحقاً في أي وقت',
+      body: body, saveLabel: 'إيقاف الموظف',
+      onMount: function (ov) {
+        ov.querySelector('[data-save]').addEventListener('click', function () {
+          var date = U.$('fs_date').value;
+          var reason = U.$('fs_reason').value;
+          var note = U.$('fs_note').value.trim();
+          if (!date) { U.toast('يرجى تحديد التاريخ', 'err'); return; }
+          if (!global.App.canMutate()) return;
+
+          runSave(ov, 'تم إيقاف الموظف', async function () {
+            var e = S.getDB().employees.find(function (x) { return x.id === empId; });
+            e.active = false;
+            e.stopHistory = e.stopHistory || [];
+            e.stopHistory.push({
+              id: U.uid(), action: 'stop', date: date, reason: reason,
+              note: note || '', by: S.currentUsername(), at: U.today()
+            });
+            await S.persist();
+            App.refresh();
+          });
+        });
+      }
+    });
+  }
+
+  /* ============================================================
+   * 12. RESUME EMPLOYEE (إعادة للعمل)
+   * ============================================================ */
+  function openResume(empId) {
+    if (!global.App.canMutate()) return;
+    var emp = S.getDB().employees.find(function (e) { return e.id === empId; });
+    if (!emp) return;
+    if (emp.active !== false) { U.toast('الموظف على رأس العمل بالفعل', 'err'); return; }
+
+    var info = D.stoppedInfo(emp);
+    var infoHtml = info
+      ? '<div class="day-detail">' +
+          '<div class="dd-row"><span class="k">تاريخ الإيقاف</span><b>' + U.shortDate(info.date) + '</b></div>' +
+          '<div class="dd-row"><span class="k">السبب</span><b>' + U.esc(info.reason || '—') + '</b></div>' +
+          (info.note ? '<div class="dd-row"><span class="k">ملاحظة</span><b>' + U.esc(info.note) + '</b></div>' : '') +
+        '</div>'
+      : '';
+
+    var body =
+      infoHtml +
+      '<div class="form-grid">' +
+        field('fr_date', 'تاريخ العودة', input('fr_date', { type: 'date', value: U.today() }), { required: true }) +
+      '</div>' +
+      field('fr_reason', 'سبب العودة', select('fr_reason', [
+        { value: 'عودة للعمل', label: 'عودة للعمل' },
+        { value: 'تجديد عقد', label: 'تجديد عقد' },
+        { value: 'انتهاء إجازة', label: 'انتهاء إجازة' },
+        { value: 'أخرى', label: 'أخرى' }
+      ], 'عودة للعمل'), { required: true }) +
+      field('fr_note', 'ملاحظة (اختياري)', input('fr_note', { type: 'text', placeholder: 'تفاصيل إضافية…' }), { span: true }) +
+      '<div class="success-inline" style="margin-top:8px">' + UI.icon('info', 14) + ' سيتم إنشاء مستحق شهر العودة تلقائياً براتب الموظف.</div>';
+
+    openModalWithFooter({
+      title: 'إعادة للعمل — ' + emp.name,
+      sub: 'سيعود الموظف للنظام كالمعتاد',
+      body: body, saveLabel: 'إعادة للعمل',
+      onMount: function (ov) {
+        ov.querySelector('[data-save]').addEventListener('click', function () {
+          var date = U.$('fr_date').value;
+          var reason = U.$('fr_reason').value;
+          var note = U.$('fr_note').value.trim();
+          if (!date) { U.toast('يرجى تحديد التاريخ', 'err'); return; }
+          if (!global.App.canMutate()) return;
+
+          runSave(ov, 'تم إعادة الموظف للعمل', async function () {
+            var e = S.getDB().employees.find(function (x) { return x.id === empId; });
+            e.active = true;
+            e.stopHistory = e.stopHistory || [];
+            e.stopHistory.push({
+              id: U.uid(), action: 'resume', date: date, reason: reason,
+              note: note || '', by: S.currentUsername(), at: U.today()
+            });
+            /* Auto-create due for the resume month */
+            var dateObj = U.parseDay(date);
+            var rm = dateObj ? dateObj.getMonth() + 1 : (new Date().getMonth() + 1);
+            var ry = dateObj ? dateObj.getFullYear() : new Date().getFullYear();
+            e.dues = e.dues || [];
+            var exists = e.dues.some(function (d) { return d.month === rm && d.year === ry; });
+            if (!exists) {
+              e.dues.push({
+                id: U.uid(), month: rm, year: ry,
+                amount: Number(e.salary) || 0, startDay: null,
+                paidAmount: 0, proofs: [], advances: [],
+                attendance: {}, meals: [], penalties: [], bonuses: []
+              });
+            }
+            await S.persist();
+            App.refresh();
+          });
+        });
+      }
+    });
+  }
+
+  /* ============================================================
+   * 13. BULK DUE — add month to all employees
+   * ============================================================ */
+  function openBulkDue() {
+    if (!global.App.canMutate()) return;
+    var db = S.getDB();
+    if (!db.employees.length) { U.toast('لا يوجد موظفون', 'err'); return; }
+
+    /* Default: next month after latest period, or current month */
+    var periods = D.listPeriods(db);
+    var def = null;
+    if (periods.length) {
+      var latest = periods[0];
+      var nm = D.nextMonth(latest.month, latest.year);
+      def = { month: nm.month, year: nm.year };
+    } else {
+      var now = new Date();
+      def = { month: now.getMonth() + 1, year: now.getFullYear() };
+    }
+
+    var body =
+      '<div class="form-grid">' +
+        field('fb_month', 'الشهر', select('fb_month', I.months.map(function (m, i) { return { value: i + 1, label: m }; }), def.month), { required: true }) +
+        field('fb_year', 'السنة', input('fb_year', { type: 'number', min: 2000, value: def.year }), { required: true }) +
+      '</div>' +
+      '<div class="form-section"><div class="form-section-title">الموظفون (<span id="fb_count">0</span> محدد)</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px">' +
+          '<button type="button" class="btn xs" id="fb_all">تحديد الكل</button>' +
+          '<button type="button" class="btn xs" id="fb_none">إلغاء الكل</button>' +
+        '</div>' +
+        '<div id="fb_list" style="max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px"></div>' +
+      '</div>';
+
+    openModalWithFooter({
+      title: 'إضافة شهر للجميع',
+      sub: 'سيتم إضافة المستحق لجميع الموظفين المحددين براتبهم الكامل',
+      body: body, saveLabel: 'إضافة الشهر',
+      onMount: function (ov) {
+        function refreshList() {
+          var m = Number(U.$('fb_month').value);
+          var y = Number(U.$('fb_year').value) || def.year;
+          var list = U.$('fb_list');
+          var sorted = db.employees.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+          var html = '';
+          sorted.forEach(function (e) {
+            var exists = (e.dues || []).some(function (d) { return d.month === m && d.year === y; });
+            var stopped = D.isActive(e) ? '' : ' <span class="pill due" style="height:18px;font-size:9px">موقوف</span>';
+            var status = exists ? '<span style="color:var(--ink-3);font-size:10px">موجود مسبقاً</span>' : '';
+            var disabled = exists ? ' disabled' : '';
+            html += '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer' + (exists ? ';opacity:.55;cursor:not-allowed' : '') + '" data-row="' + e.id + '">' +
+              '<input type="checkbox" data-emp="' + e.id + '"' + disabled + (exists ? '' : ' checked') + ' style="width:16px;height:16px;accent-color:var(--brand)" />' +
+              UI.avatar(e, { size: 'xs' }) +
+              '<span style="flex:1;font-size:11.5px;font-weight:600">' + U.esc(e.name) + stopped + '</span>' +
+              '<span style="font-size:10px;color:var(--ink-3);font-variant-numeric:tabular-nums;direction:ltr">' + U.fmt(e.salary) + ' ر.س</span>' +
+              status +
+            '</label>';
+          });
+          list.innerHTML = html || '<div style="padding:14px;text-align:center;color:var(--ink-3);font-size:11px">لا موظفين</div>';
+          updateCount();
+          list.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+            cb.addEventListener('change', updateCount);
+          });
+        }
+        function updateCount() {
+          var checked = 0;
+          U.$('fb_list').querySelectorAll('input[type=checkbox]:checked:not([disabled])').forEach(function (cb) { checked++; });
+          U.$('fb_count').textContent = checked;
+        }
+
+        U.$('fb_month').addEventListener('change', refreshList);
+        U.$('fb_year').addEventListener('input', refreshList);
+        U.$('fb_all').addEventListener('click', function () {
+          U.$('fb_list').querySelectorAll('input[type=checkbox]:not([disabled])').forEach(function (cb) { cb.checked = true; });
+          updateCount();
+        });
+        U.$('fb_none').addEventListener('click', function () {
+          U.$('fb_list').querySelectorAll('input[type=checkbox]:not([disabled])').forEach(function (cb) { cb.checked = false; });
+          updateCount();
+        });
+        refreshList();
+
+        ov.querySelector('[data-save]').addEventListener('click', function () {
+          var m = Number(U.$('fb_month').value);
+          var y = Number(U.$('fb_year').value);
+          if (!m || !y) { U.toast('يرجى تحديد الشهر والسنة', 'err'); return; }
+          var ids = [];
+          U.$('fb_list').querySelectorAll('input[type=checkbox]:checked:not([disabled])').forEach(function (cb) {
+            ids.push(cb.getAttribute('data-emp'));
+          });
+          if (!ids.length) { U.toast('لم تحدد أي موظف', 'err'); return; }
+          if (!global.App.canMutate()) return;
+
+          runSave(ov, 'تمت إضافة الشهر لـ ' + ids.length + ' موظف', async function () {
+            var db2 = S.getDB();
+            var added = 0, skipped = 0;
+            ids.forEach(function (id) {
+              var e = db2.employees.find(function (x) { return x.id === id; });
+              if (!e) return;
+              if ((e.dues || []).some(function (d) { return d.month === m && d.year === y; })) { skipped++; return; }
+              e.dues = e.dues || [];
+              e.dues.push({
+                id: U.uid(), month: m, year: y,
+                amount: Number(e.salary) || 0, startDay: null,
+                paidAmount: 0, proofs: [], advances: [],
+                attendance: {}, meals: [], penalties: [], bonuses: []
+              });
+              added++;
+            });
+            await S.persist();
+            App.refresh();
+            U.toast('تمت إضافة ' + added + ' · تم تخطي ' + skipped, 'ok');
+          });
+        });
+      }
+    });
+  }
+
   global.Forms = {
     openEmployee: openEmployee, openDue: openDue, openAdvance: openAdvance,
     openPay: openPay, openMeal: openMeal, openViolation: openViolation,
     openDocument: openDocument, openPhoto: openPhoto,
-    openPenalty: openPenalty, openBonus: openBonus
+    openPenalty: openPenalty, openBonus: openBonus,
+    openStop: openStop, openResume: openResume,
+    openBulkDue: openBulkDue
   };
 })(window);

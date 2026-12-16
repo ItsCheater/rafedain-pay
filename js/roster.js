@@ -25,7 +25,8 @@
       return {
         emp: emp, due: due, remaining: rem, amount: amount, paid: paid, adv: adv,
         coverage: coverage, status: D.statusOf(emp, period),
-        violations: v.count, violationTotal: v.total
+        violations: v.count, violationTotal: v.total,
+        active: D.isActive(emp)
       };
     });
   }
@@ -42,6 +43,8 @@
       if (filter === 'cleared') return !!r.due && r.remaining <= 0.004;
       if (filter === 'partial') return r.paid > 0 && r.remaining > 0.004;
       if (filter === 'adv') return r.adv > 0;
+      if (filter === 'stopped') return !r.active;
+      if (filter === 'active') return r.active;
       return true;
     });
     var sort = rs.sort || 'salary';
@@ -60,10 +63,14 @@
     var status = r.status;
     var pct = Math.round(r.coverage);
     var rem = r.remaining;
-    var statusDot = status === 'paid' ? 'paid' : status === 'partial' ? 'partial' : status === 'none' ? '' : 'due';
+    var active = r.active;
+    var statusDot = !active ? 'stopped'
+                  : status === 'paid' ? 'paid'
+                  : status === 'partial' ? 'partial'
+                  : status === 'none' ? ''
+                  : 'due';
     var job = emp.jobTitle ? '<span>' + U.esc(emp.jobTitle) + '</span><span class="dot-sep"></span>' : '';
 
-    var ringColor = r.coverage >= 100 ? 'var(--paid)' : 'var(--paid)';
     var center = due
       ? '<div class="rc-pct">' + pct + '<small>%</small></div><div class="rc-lbl">مغطّى</div>'
       : '<div class="rc-pct" style="color:var(--ink-4)">—</div><div class="rc-lbl">لا مستحق</div>';
@@ -83,7 +90,9 @@
     }
 
     var quick = '';
-    if (!due) {
+    if (!active) {
+      quick = '<span class="quick-btn" style="color:var(--due);cursor:default">' + UI.icon('alert', 12) + ' موقوف عن العمل</span>';
+    } else if (!due) {
       quick = '<button class="quick-btn" type="button" data-due="' + U.esc(emp.id) + '" data-mutate>' + UI.icon('plus', 12) + ' إضافة شهر</button>';
     } else if (rem > 0.004) {
       quick = '<button class="quick-btn pay" type="button" data-pay="' + U.esc(emp.id) + '" data-mutate>' + UI.icon('cash', 12) + ' دفعة</button>' +
@@ -92,18 +101,33 @@
       quick = '<span class="quick-btn" style="color:var(--paid);cursor:default">' + UI.icon('check-circle', 12) + ' مسدّد</span>';
     }
 
-    return '<article class="emp-card" data-emp="' + U.esc(emp.id) + '" style="--i:' + Math.min(i, 12) + '" tabindex="0" role="button" aria-label="ملف ' + U.esc(emp.name) + '">' +
+    var stoppedBadge = !active
+      ? '<span class="badge stopped">موقوف</span>'
+      : '';
+
+    var stoppedNote = '';
+    if (!active) {
+      var info = D.stoppedInfo(emp);
+      if (info) {
+        stoppedNote = '<div class="stopped-note">' + UI.icon('alert', 11) +
+          ' موقوف منذ ' + U.shortDate(info.date) + (info.reason ? ' · ' + U.esc(info.reason) : '') +
+        '</div>';
+      }
+    }
+
+    return '<article class="emp-card' + (!active ? ' stopped' : '') + '" data-emp="' + U.esc(emp.id) + '" style="--i:' + Math.min(i, 12) + '" tabindex="0" role="button" aria-label="ملف ' + U.esc(emp.name) + '">' +
       '<div class="emp-top">' +
         '<div class="emp-avatar-wrap">' + UI.avatar(emp) + '<span class="status-dot ' + statusDot + '"></span></div>' +
         '<div class="emp-id-text">' +
-          '<div class="emp-name" title="' + U.esc(emp.name) + '">' + U.esc(emp.name) + '</div>' +
+          '<div class="emp-name" title="' + U.esc(emp.name) + '">' + U.esc(emp.name) + ' ' + stoppedBadge + '</div>' +
           '<div class="emp-sub">' + job + UI.sponsor(emp) + '</div>' +
         '</div>' +
         '<div class="emp-status-pill">' + UI.statusPill(status) + '</div>' +
       '</div>' +
+      stoppedNote +
       '<div class="emp-mid">' +
         '<div class="emp-ring">' +
-          C.ring(r.coverage, { size: 66, stroke: 5, from: ringColor, to: 'var(--paid-2)' }) +
+          C.ring(r.coverage, { size: 66, stroke: 5, from: 'var(--paid)', to: 'var(--paid-2)' }) +
           '<div class="ring-center">' + center + '</div>' +
         '</div>' +
         '<div class="emp-money">' +
@@ -155,10 +179,11 @@
 
     var counts = {
       all: rows.length,
-      due: rows.filter(function (r) { return r.remaining > 0.004; }).length,
-      cleared: rows.filter(function (r) { return r.due && r.remaining <= 0.004; }).length,
-      partial: rows.filter(function (r) { return r.paid > 0 && r.remaining > 0.004; }).length,
-      adv: rows.filter(function (r) { return r.adv > 0; }).length
+      due: rows.filter(function (r) { return r.active && r.remaining > 0.004; }).length,
+      cleared: rows.filter(function (r) { return r.active && r.due && r.remaining <= 0.004; }).length,
+      partial: rows.filter(function (r) { return r.active && r.paid > 0 && r.remaining > 0.004; }).length,
+      adv: rows.filter(function (r) { return r.active && r.adv > 0; }).length,
+      stopped: rows.filter(function (r) { return !r.active; }).length
     };
 
     var rs = global.App.state.roster;
@@ -174,6 +199,7 @@
           chip('partial', 'دفع جزئي', counts.partial, rs.filter) +
           chip('cleared', 'مسدد', counts.cleared, rs.filter) +
           chip('adv', 'سلف', counts.adv, rs.filter) +
+          (counts.stopped ? chip('stopped', 'موقوفون', counts.stopped, rs.filter) : '') +
         '</div>' +
         '<select class="rt-sort" id="rosterSort" aria-label="ترتيب الفريق">' +
           option('salary', 'الأعلى راتباً', rs.sort) +
@@ -181,6 +207,7 @@
           option('coverage', 'الأقل تغطية', rs.sort) +
           option('name', 'الاسم أبجدياً', rs.sort) +
         '</select>' +
+        '<button class="btn sm" type="button" id="bulkDueBtn" data-mutate>' + UI.icon('calendar-plus', 14) + ' شهر للجميع</button>' +
       '</div>' +
       '<div class="roster-meta" id="rosterMeta">' +
         '<span id="rosterCount">—</span>' +
@@ -196,6 +223,7 @@
     var metaCount = U.$('rosterCount', view);
     var metaSum = U.$('rosterSum', view);
     var clearSearch = view.querySelector('[data-clear-search]');
+    var bulkBtn = U.$('bulkDueBtn', view);
     var firstPaint = true;
 
     function paint(animate) {
@@ -246,6 +274,11 @@
         global.App.state.roster.q = '';
         if (search) { search.value = ''; search.focus(); }
         paint(false);
+      });
+    }
+    if (bulkBtn) {
+      bulkBtn.addEventListener('click', function () {
+        if (global.App.canMutate()) global.Forms.openBulkDue();
       });
     }
 

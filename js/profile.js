@@ -1,4 +1,4 @@
-/* profile.js — the employee's world: overview, payroll, attendance, documents, penalties, bonuses, notes. */
+/* profile.js — the employee's world: overview, payroll, attendance, documents, penalties, bonuses, notes + stop/resume. */
 (function (global) {
   'use strict';
 
@@ -17,6 +17,7 @@
     { id: 'documents',  label: 'المستندات',  icon: 'folder' },
     { id: 'penalties',  label: 'جزاءات',     icon: 'alert' },
     { id: 'bonuses',    label: 'مكافآت',     icon: 'award' },
+    { id: 'history',    label: 'السجل',      icon: 'clock' },
     { id: 'notes',      label: 'ملاحظات',    icon: 'file-text' }
   ];
 
@@ -30,7 +31,11 @@
     var currentRem = currentDue ? D.dueRem(currentDue) : 0;
     var coverage = currentDue ? D.coverageOf(currentDue) : 0;
 
-    var statusDot = totals.remaining <= 0.004 && emp.dues.length > 0 ? 'paid'
+    var active = D.isActive(emp);
+    var stopInfo = !active ? D.stoppedInfo(emp) : null;
+
+    var statusDot = !active ? 'stopped'
+                  : totals.remaining <= 0.004 && emp.dues.length > 0 ? 'paid'
                   : totals.hasPartial ? 'partial'
                   : emp.dues.length === 0 ? ''
                   : 'due';
@@ -62,20 +67,35 @@
     actions +=
       '<span class="profile-action-sep"></span>' +
       '<button class="btn ghost" type="button" data-act="photo" data-mutate>' + UI.icon('camera', 15) + ' صورة</button>' +
+      (active
+        ? '<button class="btn ghost danger" type="button" data-act="stop" data-mutate>' + UI.icon('user-x', 15) + ' إيقاف عن العمل</button>'
+        : '<button class="btn primary" type="button" data-act="resume" data-mutate>' + UI.icon('refresh', 15) + ' إعادة للعمل</button>') +
       '<button class="btn ghost" type="button" data-act="back">' + UI.icon('arrow-right', 15) + ' الفريق</button>';
 
-    return '<section class="profile-head">' +
+    var stopBanner = '';
+    if (!active && stopInfo) {
+      stopBanner = '<div class="stop-banner">' +
+        UI.icon('alert', 18) +
+        '<div class="sb-body">' +
+          '<b>موقوف عن العمل</b>' +
+          '<span>منذ ' + U.shortDate(stopInfo.date) + (stopInfo.reason ? ' · ' + U.esc(stopInfo.reason) : '') +
+          (stopInfo.note ? ' — ' + U.esc(stopInfo.note) : '') + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    return '<section class="profile-head' + (!active ? ' stopped' : '') + '">' +
       '<div class="profile-avatar">' +
         '<div style="position:relative;display:inline-block">' +
           UI.avatar(emp, { size: 'xl' }) +
           (statusDot
-            ? '<span class="status-dot ' + statusDot + '" style="position:absolute;bottom:2px;inset-inline-end:2px;width:16px;height:16px;border-radius:50%;border:3px solid var(--surface);background:var(--' + statusDot + ')"></span>'
+            ? '<span class="status-dot ' + statusDot + '" style="position:absolute;bottom:2px;inset-inline-end:2px;width:16px;height:16px;border-radius:50%;border:3px solid var(--surface);background:var(--' + (statusDot === 'stopped' ? 'due' : statusDot) + ')"></span>'
             : '') +
         '</div>' +
       '</div>' +
       '<div class="profile-id">' +
         '<div class="profile-eyebrow">' +
-          UI.statusPill(D.statusOf(emp, currentMonth)) +
+          (!active ? '<span class="badge stopped">موقوف</span>' : UI.statusPill(D.statusOf(emp, currentMonth))) +
           '<span class="profile-code">' + U.esc(emp.id || '—') + '</span>' +
           UI.sponsor(emp) +
         '</div>' +
@@ -102,6 +122,7 @@
           '<div class="prl" style="position:absolute;margin-top:44px">مغطّى</div>' +
         '</div>' +
       '</div>' +
+      stopBanner +
       '<div class="profile-actions">' + actions + '</div>' +
     '</section>';
   }
@@ -520,6 +541,44 @@
   }
 
   /* ============================================================
+   * TAB: HISTORY (stop/resume timeline + all events)
+   * ============================================================ */
+  function tabHistory(emp) {
+    var hist = D.stopHistory(emp);
+    var active = D.isActive(emp);
+
+    var html = '<div class="att-stats">' +
+      '<div class="att-stat ' + (active ? 'paid' : 'due') + '"><div class="as-lbl">' + UI.icon(active ? 'check-circle' : 'alert', 12) + ' الحالة</div><div class="as-val"><span class="v" style="font-size:15px">' + I.statusLabel(active) + '</span></div></div>' +
+      '<div class="att-stat brand"><div class="as-lbl">' + UI.icon('clock', 12) + ' عدد التغييرات</div><div class="as-val"><span class="v">' + hist.length + '</span></div></div>' +
+    '</div>';
+
+    if (!hist.length) {
+      return html + UI.emptyState('clock', 'لا سجل', 'لم يسبق لهذا الموظف أن أُوقف أو أُعيد للعمل.');
+    }
+
+    html += '<section class="card split-card">' +
+      '<div class="card-head"><div><div class="card-title">سجل الإيقاف والعودة</div><div class="card-sub">الأحداث مرتبة من الأحدث</div></div></div>' +
+      '<div class="stop-timeline">' + hist.map(function (h) {
+        var isStop = h.action === 'stop';
+        return '<div class="st-item ' + (isStop ? 'stop' : 'resume') + '">' +
+          '<div class="st-dot">' + UI.icon(isStop ? 'user-x' : 'refresh', 14) + '</div>' +
+          '<div class="st-body">' +
+            '<div class="st-head">' +
+              '<b>' + I.stopActionLabel(h.action) + '</b>' +
+              '<span class="st-date">' + U.shortDate(h.date) + '</span>' +
+            '</div>' +
+            (h.reason ? '<div class="st-reason">السبب: ' + U.esc(h.reason) + '</div>' : '') +
+            (h.note ? '<div class="st-note">' + U.esc(h.note) + '</div>' : '') +
+            (h.by ? '<div class="st-meta">سجّلها: ' + U.esc(S.userDisplay(h.by) || h.by) + (h.at ? ' · ' + U.relTime(h.at) : '') + '</div>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</section>';
+
+    return html;
+  }
+
+  /* ============================================================
    * TAB: NOTES
    * ============================================================ */
   function tabNotes(emp) {
@@ -572,6 +631,7 @@
         : tab === 'documents' ? tabDocuments(emp)
         : tab === 'penalties' ? tabPenalties(emp)
         : tab === 'bonuses' ? tabBonuses(emp)
+        : tab === 'history' ? tabHistory(emp)
         : tab === 'notes' ? tabNotes(emp)
         : tabOverview(emp)) +
       '</div>' +
@@ -597,6 +657,8 @@
       if (act === 'add-doc') { if (global.App.canMutate()) global.Forms.openDocument(emp.id); return; }
       if (act === 'edit') { if (global.App.canMutate()) global.Forms.openEmployee(emp.id); return; }
       if (act === 'photo') { if (global.App.canMutate()) global.Forms.openPhoto(emp.id); return; }
+      if (act === 'stop') { if (global.App.canMutate()) global.Forms.openStop(emp.id); return; }
+      if (act === 'resume') { if (global.App.canMutate()) global.Forms.openResume(emp.id); return; }
       if (act === 'back') { App.go('#/roster'); return; }
       if (act === 'goto-payroll') { App.go('#/employee/' + encodeURIComponent(emp.id) + '/payroll'); return; }
 
@@ -685,9 +747,7 @@
               else if (kind2 === 'meal') due2.meals = due2.meals.filter(function (m) { return m.id !== ref2; });
               else if (kind2 === 'penalty') due2.penalties = (due2.penalties || []).filter(function (x) { return x.id !== ref2; });
               else if (kind2 === 'bonus') due2.bonuses = (due2.bonuses || []).filter(function (x) { return x.id !== ref2; });
-              else if (kind2 === 'fp') {
-                if (due2.attendance) delete due2.attendance[Number(ref2)];
-              }
+              else if (kind2 === 'fp') { if (due2.attendance) delete due2.attendance[Number(ref2)]; }
               await S.persist();
               App.refresh();
             });

@@ -60,9 +60,12 @@
           rows.map(function (r) {
             var due = r.due;
             var comp = due ? D.dueComposition(due) : null;
-            return '<tr data-emp="' + r.emp.id + '">' +
+            var active = D.isActive(r.emp);
+            return '<tr data-emp="' + r.emp.id + '"' + (!active ? ' style="opacity:.6"' : '') + '>' +
               '<td class="name"><a href="#/employee/' + encodeURIComponent(r.emp.id) + '/overview">' +
-                UI.avatar(r.emp, { size: 'xs' }) + ' ' + U.esc(r.emp.name) + '</a></td>' +
+                UI.avatar(r.emp, { size: 'xs' }) + ' ' + U.esc(r.emp.name) +
+                (!active ? ' <span class="badge stopped">موقوف</span>' : '') +
+              '</a></td>' +
               '<td>' + I.monthName(period.month) + ' ' + period.year + '</td>' +
               '<td class="end">' + (comp ? U.fmt(comp.amount) : '—') + '</td>' +
               '<td class="end">' + (comp ? U.fmt(comp.paid) : '—') + '</td>' +
@@ -71,7 +74,7 @@
               '<td class="end">' + (comp ? U.fmt(comp.penalties) : '—') + '</td>' +
               '<td class="end">' + (comp ? U.fmt(comp.bonuses) : '—') + '</td>' +
               '<td class="end"><b>' + (comp ? U.fmt(comp.remaining) : '—') + '</b></td>' +
-              '<td>' + UI.statusPill(r.status) + '</td>' +
+              '<td>' + (!active ? '<span class="badge stopped">موقوف</span>' : UI.statusPill(r.status)) + '</td>' +
             '</tr>';
           }).join('') +
         '</tbody>' +
@@ -126,7 +129,7 @@
   }
 
   /* ============================================================
-   * EXCEL EXPORT — multi-sheet
+   * EXCEL EXPORT
    * ============================================================ */
   function openExportModal(db, defaultPeriod, ctx) {
     var months = ctx.periods.length ? ctx.periods : [defaultPeriod];
@@ -208,8 +211,13 @@
       var bk = emp.bankAccount || {};
       var org = emp.orgRole ? OD.roleLabel(emp.orgRole) : '';
       var t = D.empTotals(emp);
+      var active = D.isActive(emp);
+      var stopInfo = !active ? D.stoppedInfo(emp) : null;
       return {
         'الاسم': emp.name || '',
+        'الحالة': active ? 'على رأس العمل' : 'موقوف عن العمل',
+        'تاريخ الإيقاف': stopInfo && stopInfo.date ? stopInfo.date : '',
+        'سبب الإيقاف': stopInfo && stopInfo.reason ? stopInfo.reason : '',
         'المسمى الوظيفي': emp.jobTitle || '',
         'الدور التنظيمي': org,
         'الراتب الأساسي': Number(emp.salaryBase != null ? emp.salaryBase : emp.salary) || 0,
@@ -243,7 +251,7 @@
         'المتبقي التراكمي': t.remaining
       };
     });
-    addSheet(wb, 'ملخص الموظفين', empRows, [30, 20, 22, 14, 12, 14, 16, 12, 22, 16, 14, 14, 22, 16, 24, 16, 14, 14, 14, 16, 24, 14, 20, 10, 40, 12, 14, 14, 14, 14, 14, 14]);
+    addSheet(wb, 'ملخص الموظفين', empRows, [30, 18, 14, 18, 20, 22, 14, 12, 14, 16, 12, 22, 16, 14, 14, 22, 16, 24, 16, 14, 14, 14, 16, 24, 14, 20, 10, 40, 12, 14, 14, 14, 14, 14, 14]);
 
     /* Sheet 2: الرواتب */
     var payRows = [];
@@ -364,7 +372,7 @@
   }
 
   /* ============================================================
-   * PRINT — two modes
+   * PRINT
    * ============================================================ */
   function openPrint(mode, db, period) {
     var w = global.open('', '_blank');
@@ -379,12 +387,10 @@
     }, 800);
   }
 
-  /* ============================================================
-   * PRINT MODE 1: ALL-IN-ONE TABLE (same columns as Excel Sheet 2)
-   * ============================================================ */
   function buildPrintTableHtml(db, period) {
     var rows = [];
     db.employees.forEach(function (emp) {
+      if (!D.isActive(emp)) return; /* skip stopped in print */
       (emp.dues || []).forEach(function (d) {
         if (d.month !== period.month || d.year !== period.year) return;
         var comp = D.dueComposition(d);
@@ -482,11 +488,8 @@
     return html;
   }
 
-  /* ============================================================
-   * PRINT MODE 2: PER-EMPLOYEE CARDS (pretty)
-   * ============================================================ */
   function buildPrintCardsHtml(db, period) {
-    var emps = db.employees.slice().sort(function (a, b) { return (Number(b.salary) || 0) - (Number(a.salary) || 0); });
+    var emps = db.employees.slice().filter(function (e) { return D.isActive(e); }).sort(function (a, b) { return (Number(b.salary) || 0) - (Number(a.salary) || 0); });
     var stats = D.statsFor(db, period);
     var now = new Date();
     var dateStr = now.getDate() + '/' + (now.getMonth() + 1) + '/' + now.getFullYear();
@@ -605,9 +608,6 @@
     return '<div class="ed-item"><div class="ed-lbl">' + U.esc(label) + '</div><div class="ed-amt">' + U.esc(amount) + '</div><div class="ed-sub">' + U.esc(sub || '') + '</div></div>';
   }
 
-  /* ============================================================
-   * PRINT CSS — shared base + table-specific + cards-specific
-   * ============================================================ */
   function basePrintCss() {
     return (
       '*{box-sizing:border-box;margin:0;padding:0}' +

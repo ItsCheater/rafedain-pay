@@ -49,7 +49,7 @@
       - rebateSum(d)
       - mealSum(d)
       - penaltySum(d)
-      - bonusSum(d)
+      + bonusSum(d)
     );
   }
   function covered(d) {
@@ -89,8 +89,27 @@
       totalPenalties: penalties, totalBonuses: bonuses,
       advCount: advCount, hasPartial: hasPartial,
       months: emp.dues.length,
-      remaining: Math.max(0, dues - paid - adv - rebate - penalties - bonuses)
+      remaining: Math.max(0, dues - paid - adv - rebate - penalties + bonuses)
     };
+  }
+
+  /* ---------- active / stopped status ---------- */
+  function isActive(emp) {
+    if (!emp) return false;
+    return emp.active !== false;
+  }
+  function stoppedInfo(emp) {
+    if (!emp || !Array.isArray(emp.stopHistory)) return null;
+    for (var i = emp.stopHistory.length - 1; i >= 0; i--) {
+      if (emp.stopHistory[i].action === 'stop') return emp.stopHistory[i];
+    }
+    return null;
+  }
+  function stopHistory(emp) {
+    if (!emp || !Array.isArray(emp.stopHistory)) return [];
+    return emp.stopHistory.slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    });
   }
 
   /* ---------- periods ---------- */
@@ -143,6 +162,12 @@
       if (s < score && (!best || s > (best.year * 12 + best.month))) best = periods[i];
     }
     return best;
+  }
+
+  function nextMonth(month, year) {
+    var m = month + 1, y = year;
+    if (m > 12) { m = 1; y++; }
+    return { month: m, year: y };
   }
 
   function findDue(emp, period) {
@@ -368,21 +393,11 @@
     }
     (db.employees || []).forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
-        (d.proofs || []).forEach(function (p) {
-          push(p.date, 'pay', emp, p.amount, 'دفعة', I18nMethod(p.method));
-        });
-        (d.advances || []).forEach(function (a) {
-          push(a.date, 'adv', emp, a.amount, 'سلفة', I18nMethod(a.method));
-        });
-        (d.meals || []).forEach(function (m) {
-          push(m.date, 'meal', emp, (m.paidAmount != null ? m.paidAmount : m.amount), 'خصم وجبة', m.note || '');
-        });
-        (d.penalties || []).forEach(function (p) {
-          push(p.date, 'penalty', emp, p.amount, 'جزاء', p.note || '');
-        });
-        (d.bonuses || []).forEach(function (b) {
-          push(b.date, 'bonus', emp, b.amount, 'مكافأة', b.note || '');
-        });
+        (d.proofs || []).forEach(function (p) { push(p.date, 'pay', emp, p.amount, 'دفعة', I18nMethod(p.method)); });
+        (d.advances || []).forEach(function (a) { push(a.date, 'adv', emp, a.amount, 'سلفة', I18nMethod(a.method)); });
+        (d.meals || []).forEach(function (m) { push(m.date, 'meal', emp, (m.paidAmount != null ? m.paidAmount : m.amount), 'خصم وجبة', m.note || ''); });
+        (d.penalties || []).forEach(function (p) { push(p.date, 'penalty', emp, p.amount, 'جزاء', p.note || ''); });
+        (d.bonuses || []).forEach(function (b) { push(b.date, 'bonus', emp, b.amount, 'مكافأة', b.note || ''); });
         if (d.attendance) {
           Object.keys(d.attendance).forEach(function (day) {
             var r = d.attendance[day];
@@ -391,9 +406,7 @@
             push(iso, 'fp', emp, r.rebate, 'مخالفة بصمة', I18n && I18n.kind ? I18n.kind(r.kind).label : '');
           });
         }
-        (emp.documents || []).forEach(function (doc) {
-          push(doc.addedAt, 'doc', emp, null, 'مستند جديد', doc.title || '');
-        });
+        (emp.documents || []).forEach(function (doc) { push(doc.addedAt, 'doc', emp, null, 'مستند جديد', doc.title || ''); });
       });
     });
     ev.sort(function (a, b) {
@@ -408,7 +421,6 @@
     return global.I18n ? global.I18n.methodLabel(m) : (m === 'bank' ? 'تحويل بنكي' : 'نقدي');
   }
 
-  /* ---------- misc ---------- */
   function topOutstanding(db, period, limit) {
     var list = [];
     (db.employees || []).forEach(function (emp) {
@@ -436,7 +448,6 @@
     return prev;
   }
 
-  /* ---------- employees by org role ---------- */
   function employeesByRole(db, roleKey) {
     return (db.employees || []).filter(function (e) { return e.orgRole === roleKey; });
   }
@@ -452,8 +463,10 @@
     penaltySum: penaltySum, bonusSum: bonusSum,
     dueRem: dueRem, covered: covered,
     empTotals: empTotals, proratedAmount: proratedAmount,
+    isActive: isActive, stoppedInfo: stoppedInfo, stopHistory: stopHistory,
     key: key, label: label, listPeriods: listPeriods, defaultPeriod: defaultPeriod,
-    previousPeriod: previousPeriod, findDue: findDue, duesSorted: duesSorted,
+    previousPeriod: previousPeriod, nextMonth: nextMonth,
+    findDue: findDue, duesSorted: duesSorted,
     statsFor: statsFor, dueComposition: dueComposition, statusOf: statusOf, coverageOf: coverageOf,
     history: history, yearStats: yearStats, yearsOf: yearsOf, monthViolations: monthViolations,
     attendanceSummary: attendanceSummary, severity: severity,

@@ -62,12 +62,21 @@
     return many;
   }
 
+  /* ---------- stop/resume labels ---------- */
+  function statusLabel(active) {
+    return active === false ? 'موقوف عن العمل' : 'على رأس العمل';
+  }
+  function stopActionLabel(action) {
+    return action === 'stop' ? 'إيقاف عن العمل' : 'إعادة للعمل';
+  }
+
   global.I18n = {
     months: MONTHS, monthsShort: MONTHS_SHORT, dows: DOWS, dowsShort: DOWS_SHORT,
     monthName: monthName, monthShort: monthShort, dowName: dowName,
     docTypes: DOC_TYPES, docType: docType, docTypeList: docTypeList, docStatus: DOC_STATUS,
     kinds: KIND, kind: function (k) { return KIND[k] || KIND.checkin; },
     roleLabel: roleLabel, methodLabel: methodLabel, methodIcon: methodIcon,
-    greeting: greeting, plural: plural
+    greeting: greeting, plural: plural,
+    statusLabel: statusLabel, stopActionLabel: stopActionLabel
   };
 })(window);
