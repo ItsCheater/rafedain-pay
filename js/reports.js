@@ -1,4 +1,4 @@
-/* reports.js — team payroll report + Excel (multi-sheet) + pretty print/PDF. */
+/* reports.js — team payroll report + Excel (multi-sheet) + 2 print options (table / cards). */
 (function (global) {
   'use strict';
 
@@ -31,7 +31,8 @@
         '</select>' +
       '</div>' +
       '<button class="btn primary" type="button" id="exportBtn">' + UI.icon('download', 15) + ' تصدير Excel</button>' +
-      '<button class="btn" type="button" id="printBtn">' + UI.icon('printer', 15) + ' طباعة / PDF</button>' +
+      '<button class="btn" type="button" id="printTableBtn">' + UI.icon('printer', 15) + ' طباعة — جدول واحد</button>' +
+      '<button class="btn" type="button" id="printCardsBtn">' + UI.icon('printer', 15) + ' طباعة — بطاقة لكل موظف</button>' +
     '</div>';
 
     html += '<div class="rep-summary">' +
@@ -107,8 +108,12 @@
       openExportModal(db, period, ctx);
     });
 
-    U.$('printBtn').addEventListener('click', function () {
-      openPrintReport(db, period);
+    U.$('printTableBtn').addEventListener('click', function () {
+      openPrint('table', db, period);
+    });
+
+    U.$('printCardsBtn').addEventListener('click', function () {
+      openPrint('cards', db, period);
     });
 
     view.querySelectorAll('tr[data-emp]').forEach(function (tr) {
@@ -121,7 +126,7 @@
   }
 
   /* ============================================================
-   * EXCEL EXPORT — multi-sheet with all employee data
+   * EXCEL EXPORT — multi-sheet
    * ============================================================ */
   function openExportModal(db, defaultPeriod, ctx) {
     var months = ctx.periods.length ? ctx.periods : [defaultPeriod];
@@ -197,11 +202,12 @@
   function buildWorkbook(db, employees, monthKey) {
     var wb = XLSX.utils.book_new();
 
-    /* ---- Sheet 1: ملخص الموظفين ---- */
+    /* Sheet 1: ملخص الموظفين */
     var empRows = employees.map(function (emp) {
       var sp = emp.sponsorData || {};
       var bk = emp.bankAccount || {};
       var org = emp.orgRole ? OD.roleLabel(emp.orgRole) : '';
+      var t = D.empTotals(emp);
       return {
         'الاسم': emp.name || '',
         'المسمى الوظيفي': emp.jobTitle || '',
@@ -229,17 +235,17 @@
         'عدد المستندات': (emp.documents || []).length,
         'عناوين المستندات': (emp.documents || []).map(function (d) { return d.title; }).join(' | '),
         'عدد الأشهر المسجّلة': (emp.dues || []).length,
-        'إجمالي المستحقات': D.empTotals(emp).totalDues,
-        'إجمالي المدفوع': D.empTotals(emp).totalPaid,
-        'إجمالي السلف': D.empTotals(emp).totalAdv,
-        'إجمالي الجزاءات': D.empTotals(emp).totalPenalties,
-        'إجمالي المكافآت': D.empTotals(emp).totalBonuses,
-        'المتبقي التراكمي': D.empTotals(emp).remaining
+        'إجمالي المستحقات': t.totalDues,
+        'إجمالي المدفوع': t.totalPaid,
+        'إجمالي السلف': t.totalAdv,
+        'إجمالي الجزاءات': t.totalPenalties,
+        'إجمالي المكافآت': t.totalBonuses,
+        'المتبقي التراكمي': t.remaining
       };
     });
     addSheet(wb, 'ملخص الموظفين', empRows, [30, 20, 22, 14, 12, 14, 16, 12, 22, 16, 14, 14, 22, 16, 24, 16, 14, 14, 14, 16, 24, 14, 20, 10, 40, 12, 14, 14, 14, 14, 14, 14]);
 
-    /* ---- Sheet 2: الرواتب ---- */
+    /* Sheet 2: الرواتب */
     var payRows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
@@ -265,47 +271,33 @@
     });
     addSheet(wb, 'الرواتب', payRows, [30, 16, 12, 12, 12, 12, 14, 12, 12, 12, 14, 12, 16]);
 
-    /* ---- Sheet 3: السلف ---- */
+    /* Sheet 3: السلف */
     var advRows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
         var k = d.year + '-' + (d.month < 10 ? '0' : '') + d.month;
         if (monthKey && k !== monthKey) return;
         (d.advances || []).forEach(function (a) {
-          advRows.push({
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'المبلغ': Number(a.amount) || 0,
-            'التاريخ': a.date || '',
-            'الطريقة': I.methodLabel(a.method || 'cash'),
-            'سجّلها': S.userDisplay(a.recordedBy) || ''
-          });
+          advRows.push({ 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'المبلغ': Number(a.amount) || 0, 'التاريخ': a.date || '', 'الطريقة': I.methodLabel(a.method || 'cash'), 'سجّلها': S.userDisplay(a.recordedBy) || '' });
         });
       });
     });
     addSheet(wb, 'السلف', advRows, [30, 16, 14, 14, 16, 20]);
 
-    /* ---- Sheet 4: الدفعات ---- */
+    /* Sheet 4: الدفعات */
     var pay2Rows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
         var k = d.year + '-' + (d.month < 10 ? '0' : '') + d.month;
         if (monthKey && k !== monthKey) return;
         (d.proofs || []).forEach(function (p) {
-          pay2Rows.push({
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'المبلغ': Number(p.amount) || 0,
-            'التاريخ': p.date || '',
-            'الطريقة': I.methodLabel(p.method || 'cash'),
-            'سجّلها': S.userDisplay(p.recordedBy) || ''
-          });
+          pay2Rows.push({ 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'المبلغ': Number(p.amount) || 0, 'التاريخ': p.date || '', 'الطريقة': I.methodLabel(p.method || 'cash'), 'سجّلها': S.userDisplay(p.recordedBy) || '' });
         });
       });
     });
     addSheet(wb, 'الدفعات', pay2Rows, [30, 16, 14, 14, 16, 20]);
 
-    /* ---- Sheet 5: المخالفات ---- */
+    /* Sheet 5: المخالفات */
     var fpRows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
@@ -314,90 +306,47 @@
         Object.keys(d.attendance || {}).forEach(function (day) {
           var r = d.attendance[day];
           if (!r || !(r.rebate > 0)) return;
-          fpRows.push({
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'اليوم': Number(day),
-            'نوع المخالفة': I.kind(r.kind).label,
-            'الخصم': Number(r.rebate) || 0,
-            'سجّلها': S.userDisplay(r.recordedBy) || ''
-          });
+          fpRows.push({ 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'اليوم': Number(day), 'نوع المخالفة': I.kind(r.kind).label, 'الخصم': Number(r.rebate) || 0, 'سجّلها': S.userDisplay(r.recordedBy) || '' });
         });
       });
     });
     addSheet(wb, 'المخالفات', fpRows, [30, 16, 10, 16, 12, 20]);
 
-    /* ---- Sheet 6: الوجبات ---- */
+    /* Sheet 6: الوجبات */
     var mealRows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
         var k = d.year + '-' + (d.month < 10 ? '0' : '') + d.month;
         if (monthKey && k !== monthKey) return;
         (d.meals || []).forEach(function (m) {
-          mealRows.push({
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'المبلغ': Number(m.amount) || 0,
-            'نسبة الخصم %': m.discountPct != null ? m.discountPct : 0,
-            'المدفوع فعلياً': m.paidAmount != null ? m.paidAmount : m.amount,
-            'التاريخ': m.date || '',
-            'ملاحظة': m.note || '',
-            'سجّلها': S.userDisplay(m.recordedBy) || ''
-          });
+          mealRows.push({ 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'المبلغ': Number(m.amount) || 0, 'نسبة الخصم %': m.discountPct != null ? m.discountPct : 0, 'المدفوع فعلياً': m.paidAmount != null ? m.paidAmount : m.amount, 'التاريخ': m.date || '', 'ملاحظة': m.note || '', 'سجّلها': S.userDisplay(m.recordedBy) || '' });
         });
       });
     });
     addSheet(wb, 'الوجبات', mealRows, [30, 16, 12, 14, 14, 14, 30, 20]);
 
-    /* ---- Sheet 7: الجزاءات والمكافآت ---- */
+    /* Sheet 7: الجزاءات والمكافآت */
     var pbRows = [];
     employees.forEach(function (emp) {
       (emp.dues || []).forEach(function (d) {
         var k = d.year + '-' + (d.month < 10 ? '0' : '') + d.month;
         if (monthKey && k !== monthKey) return;
         (d.penalties || []).forEach(function (p) {
-          pbRows.push({
-            'النوع': 'جزاء',
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'المبلغ': Number(p.amount) || 0,
-            'التاريخ': p.date || '',
-            'السبب': p.note || '',
-            'سجّلها': S.userDisplay(p.recordedBy) || ''
-          });
+          pbRows.push({ 'النوع': 'جزاء', 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'المبلغ': Number(p.amount) || 0, 'التاريخ': p.date || '', 'السبب': p.note || '', 'سجّلها': S.userDisplay(p.recordedBy) || '' });
         });
         (d.bonuses || []).forEach(function (b) {
-          pbRows.push({
-            'النوع': 'مكافأة',
-            'الاسم': emp.name || '',
-            'الشهر': I.monthName(d.month) + ' ' + d.year,
-            'المبلغ': Number(b.amount) || 0,
-            'التاريخ': b.date || '',
-            'السبب': b.note || '',
-            'سجّلها': S.userDisplay(b.recordedBy) || ''
-          });
+          pbRows.push({ 'النوع': 'مكافأة', 'الاسم': emp.name || '', 'الشهر': I.monthName(d.month) + ' ' + d.year, 'المبلغ': Number(b.amount) || 0, 'التاريخ': b.date || '', 'السبب': b.note || '', 'سجّلها': S.userDisplay(b.recordedBy) || '' });
         });
       });
     });
     addSheet(wb, 'الجزاءات والمكافآت', pbRows, [12, 30, 16, 12, 14, 30, 20]);
 
-    /* ---- Sheet 8: المستندات ---- */
+    /* Sheet 8: المستندات */
     var docRows = [];
     employees.forEach(function (emp) {
       (emp.documents || []).forEach(function (doc) {
         var status = D.docStatus(doc);
-        docRows.push({
-          'الاسم': emp.name || '',
-          'نوع المستند': I.docType(doc.type).label,
-          'العنوان': doc.title || '',
-          'الرقم': doc.number || '',
-          'تاريخ الإصدار': doc.issueDate || '',
-          'تاريخ الانتهاء': doc.expiryDate || '',
-          'الحالة': status.label,
-          'ملاحظة': doc.note || '',
-          'أضافه': S.userDisplay(doc.addedBy) || '',
-          'تاريخ الإضافة': doc.addedAt || ''
-        });
+        docRows.push({ 'الاسم': emp.name || '', 'نوع المستند': I.docType(doc.type).label, 'العنوان': doc.title || '', 'الرقم': doc.number || '', 'تاريخ الإصدار': doc.issueDate || '', 'تاريخ الانتهاء': doc.expiryDate || '', 'الحالة': status.label, 'ملاحظة': doc.note || '', 'أضافه': S.userDisplay(doc.addedBy) || '', 'تاريخ الإضافة': doc.addedAt || '' });
       });
     });
     addSheet(wb, 'المستندات', docRows, [30, 18, 30, 16, 14, 14, 16, 30, 20, 14]);
@@ -406,33 +355,137 @@
   }
 
   function addSheet(wb, name, rows, widths) {
-    if (!rows.length) rows = [{}]; /* ensure sheet is created even if empty */
+    if (!rows.length) rows = [{}];
     var ws = XLSX.utils.json_to_sheet(rows);
     if (widths) ws['!cols'] = widths.map(function (w) { return { wch: w }; });
     ws['!views'] = [{ RTL: true }];
-    /* freeze header row */
     ws['!freeze'] = { xSplit: 0, ySplit: 1 };
     XLSX.utils.book_append_sheet(wb, ws, name);
   }
 
   /* ============================================================
-   * PRINT / PDF — rich printable report
+   * PRINT — two modes
    * ============================================================ */
-  function openPrintReport(db, period) {
+  function openPrint(mode, db, period) {
     var w = global.open('', '_blank');
     if (!w) { U.toast('المتصفح منع فتح النافذة', 'err'); return; }
 
-    var html = buildPrintHtml(db, period);
+    var html = mode === 'table' ? buildPrintTableHtml(db, period) : buildPrintCardsHtml(db, period);
     w.document.open();
     w.document.write(html);
     w.document.close();
-    /* Trigger print after fonts load */
     setTimeout(function () {
       try { w.focus(); w.print(); } catch (e) { }
     }, 800);
   }
 
-  function buildPrintHtml(db, period) {
+  /* ============================================================
+   * PRINT MODE 1: ALL-IN-ONE TABLE (same columns as Excel Sheet 2)
+   * ============================================================ */
+  function buildPrintTableHtml(db, period) {
+    var rows = [];
+    db.employees.forEach(function (emp) {
+      (emp.dues || []).forEach(function (d) {
+        if (d.month !== period.month || d.year !== period.year) return;
+        var comp = D.dueComposition(d);
+        rows.push({ emp: emp, due: d, comp: comp });
+      });
+    });
+    rows.sort(function (a, b) { return (Number(b.emp.salary) || 0) - (Number(a.emp.salary) || 0); });
+
+    var totals = rows.reduce(function (s, r) {
+      s.amount += r.comp.amount;
+      s.paid += r.comp.paid;
+      s.adv += r.comp.adv;
+      s.rebate += r.comp.rebate;
+      s.meals += r.comp.meals;
+      s.penalties += r.comp.penalties;
+      s.bonuses += r.comp.bonuses;
+      s.ded += r.comp.ded;
+      s.remaining += r.comp.remaining;
+      return s;
+    }, { amount: 0, paid: 0, adv: 0, rebate: 0, meals: 0, penalties: 0, bonuses: 0, ded: 0, remaining: 0 });
+
+    var now = new Date();
+    var dateStr = now.getDate() + '/' + (now.getMonth() + 1) + '/' + now.getFullYear();
+
+    var html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8" />' +
+      '<title>جدول الرواتب — ' + I.monthName(period.month) + ' ' + period.year + '</title>' +
+      '<style>' + printTableCss() + '</style></head><body>';
+
+    html += '<div class="print-header">' +
+      '<div class="ph-brand"><span class="ph-mark">م</span><div><b>مشويات الرافدين</b><small>الرواتب والموارد البشرية</small></div></div>' +
+      '<div class="ph-meta"><div>جدول الرواتب الشهري</div><b>' + I.monthName(period.month) + ' ' + period.year + '</b><small>تاريخ الطباعة: ' + dateStr + '</small></div>' +
+    '</div>';
+
+    html += '<table class="print-table">' +
+      '<thead><tr>' +
+        '<th>الاسم</th>' +
+        '<th>الشهر</th>' +
+        '<th class="end">يوم البداية</th>' +
+        '<th class="end">الراتب</th>' +
+        '<th class="end">المدفوع</th>' +
+        '<th class="end">السلف</th>' +
+        '<th class="end">خصومات البصمة</th>' +
+        '<th class="end">الوجبات</th>' +
+        '<th class="end">الجزاءات</th>' +
+        '<th class="end">المكافآت</th>' +
+        '<th class="end">إجمالي الخصومات</th>' +
+        '<th class="end">المتبقي</th>' +
+        '<th class="end">التغطية %</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+        rows.map(function (r) {
+          var cov = r.comp.amount ? Math.round((r.comp.covered / r.comp.amount) * 100) : 0;
+          return '<tr>' +
+            '<td class="name">' + U.esc(r.emp.name) + '</td>' +
+            '<td>' + I.monthName(r.due.month) + ' ' + r.due.year + '</td>' +
+            '<td class="end">' + (r.due.startDay && r.due.startDay > 1 ? r.due.startDay : '—') + '</td>' +
+            '<td class="end">' + U.fmt(r.comp.amount) + '</td>' +
+            '<td class="end paid">' + U.fmt(r.comp.paid) + '</td>' +
+            '<td class="end">' + U.fmt(r.comp.adv) + '</td>' +
+            '<td class="end">' + U.fmt(r.comp.rebate) + '</td>' +
+            '<td class="end">' + U.fmt(r.comp.meals) + '</td>' +
+            '<td class="end due">' + U.fmt(r.comp.penalties) + '</td>' +
+            '<td class="end paid">' + U.fmt(r.comp.bonuses) + '</td>' +
+            '<td class="end due">' + U.fmt(r.comp.ded) + '</td>' +
+            '<td class="end"><b>' + U.fmt(r.comp.remaining) + '</b></td>' +
+            '<td class="end">' + cov + '%</td>' +
+          '</tr>';
+        }).join('') +
+      '</tbody>' +
+      '<tfoot><tr>' +
+        '<td colspan="3">الإجمالي</td>' +
+        '<td class="end">' + U.fmt(totals.amount) + '</td>' +
+        '<td class="end paid">' + U.fmt(totals.paid) + '</td>' +
+        '<td class="end">' + U.fmt(totals.adv) + '</td>' +
+        '<td class="end">' + U.fmt(totals.rebate) + '</td>' +
+        '<td class="end">' + U.fmt(totals.meals) + '</td>' +
+        '<td class="end due">' + U.fmt(totals.penalties) + '</td>' +
+        '<td class="end paid">' + U.fmt(totals.bonuses) + '</td>' +
+        '<td class="end due">' + U.fmt(totals.ded) + '</td>' +
+        '<td class="end">' + U.fmt(totals.remaining) + '</td>' +
+        '<td class="end">—</td>' +
+      '</tr></tfoot>' +
+    '</table>';
+
+    if (!rows.length) {
+      html += '<div style="text-align:center;padding:40px;color:#888">لا يوجد موظفون مسجّلون لهذا الشهر</div>';
+    }
+
+    html += '<div class="print-footer">' +
+      '<div>مشويات الرافدين — نظام الرواتب والموارد البشرية</div>' +
+      '<div>عدد الصفوف: ' + rows.length + ' · تاريخ الطباعة: ' + dateStr + '</div>' +
+    '</div>';
+
+    html += '</body></html>';
+    return html;
+  }
+
+  /* ============================================================
+   * PRINT MODE 2: PER-EMPLOYEE CARDS (pretty)
+   * ============================================================ */
+  function buildPrintCardsHtml(db, period) {
     var emps = db.employees.slice().sort(function (a, b) { return (Number(b.salary) || 0) - (Number(a.salary) || 0); });
     var stats = D.statsFor(db, period);
     var now = new Date();
@@ -440,9 +493,8 @@
 
     var html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8" />' +
       '<title>كشف رواتب — ' + I.monthName(period.month) + ' ' + period.year + '</title>' +
-      '<style>' + printCss() + '</style></head><body>';
+      '<style>' + printCardsCss() + '</style></head><body>';
 
-    /* Cover / totals */
     html += '<div class="print-header">' +
       '<div class="ph-brand"><span class="ph-mark">م</span><div><b>مشويات الرافدين</b><small>الرواتب والموارد البشرية</small></div></div>' +
       '<div class="ph-meta"><div>كشف رواتب شهري</div><b>' + I.monthName(period.month) + ' ' + period.year + '</b><small>تاريخ الطباعة: ' + dateStr + '</small></div>' +
@@ -458,7 +510,6 @@
       '<div class="pt-box due"><span>المتبقي</span><b>' + U.fmt(stats.remaining) + ' ر.س</b></div>' +
     '</div>';
 
-    /* Per-employee cards */
     var count = 0;
     emps.forEach(function (emp) {
       var due = D.findDue(emp, period);
@@ -469,7 +520,7 @@
       var bk = emp.bankAccount || {};
       var org = emp.orgRole ? OD.roleLabel(emp.orgRole) : '';
 
-      html += '<div class="emp-block' + (count < emps.length ? '' : ' last') + '">';
+      html += '<div class="emp-block">';
 
       html += '<div class="emp-head">' +
         '<div class="emp-name">' +
@@ -483,7 +534,6 @@
         '</div>' +
       '</div>';
 
-      /* Info grid */
       html += '<div class="emp-info">' +
         infoCell('الراتب الأساسي', U.fmt(emp.salaryBase != null ? emp.salaryBase : emp.salary) + ' ر.س') +
         infoCell('البدلات', U.fmt(emp.salaryAllowances || 0) + ' ر.س') +
@@ -501,31 +551,21 @@
         ((emp.documents || []).length ? infoCell('المستندات', (emp.documents || []).length + ' مستند') : '') +
       '</div>';
 
-      /* Month breakdown table */
-      html += '<table class="emp-table">' +
-        '<thead><tr>' +
-          '<th>البند</th><th class="end">المبلغ</th>' +
-        '</tr></thead>' +
-        '<tbody>' +
-          row('الراتب المستحق', comp.amount) +
-          row('المدفوع', comp.paid, 'paid') +
-          row('السلف', comp.adv, 'due') +
-          row('خصومات البصمة', comp.rebate, 'due') +
-          row('الوجبات', comp.meals, 'due') +
-          row('الجزاءات', comp.penalties, 'due') +
-          row('المكافآت', comp.bonuses, 'paid', '+') +
+      html += '<table class="emp-table"><thead><tr><th>البند</th><th class="end">المبلغ</th></tr></thead><tbody>' +
+        row('الراتب المستحق', comp.amount) +
+        row('المدفوع', comp.paid, 'paid') +
+        row('السلف', comp.adv, 'due') +
+        row('خصومات البصمة', comp.rebate, 'due') +
+        row('الوجبات', comp.meals, 'due') +
+        row('الجزاءات', comp.penalties, 'due') +
+        row('المكافآت', comp.bonuses, 'paid', '+') +
         '</tbody>' +
         '<tfoot><tr><td>المتبقي</td><td class="end"><b>' + U.fmt(comp.remaining) + ' ر.س</b></td></tr></tfoot>' +
       '</table>';
 
-      /* Details: advances, payments, violations, meals, penalties, bonuses */
       var details = [];
-      (due.advances || []).forEach(function (a) {
-        details.push(detailRow('سلفة', U.fmt(a.amount) + ' ر.س', a.date + ' · ' + I.methodLabel(a.method)));
-      });
-      (due.proofs || []).forEach(function (p) {
-        details.push(detailRow('دفعة', U.fmt(p.amount) + ' ر.س', p.date + ' · ' + I.methodLabel(p.method)));
-      });
+      (due.advances || []).forEach(function (a) { details.push(detailRow('سلفة', U.fmt(a.amount) + ' ر.س', a.date + ' · ' + I.methodLabel(a.method))); });
+      (due.proofs || []).forEach(function (p) { details.push(detailRow('دفعة', U.fmt(p.amount) + ' ر.س', p.date + ' · ' + I.methodLabel(p.method))); });
       Object.keys(due.attendance || {}).forEach(function (day) {
         var r = due.attendance[day];
         if (r && r.rebate > 0) details.push(detailRow('مخالفة يوم ' + day, U.fmt(r.rebate) + ' ر.س', I.kind(r.kind).label + (r.recordedAt ? ' · ' + r.recordedAt : '')));
@@ -534,32 +574,21 @@
         var paidM = m.paidAmount != null ? m.paidAmount : m.amount;
         details.push(detailRow('وجبة' + (m.note ? ' — ' + m.note : ''), U.fmt(paidM) + ' ر.س', m.date + (m.discountPct ? ' · خصم ' + m.discountPct + '%' : '')));
       });
-      (due.penalties || []).forEach(function (p) {
-        details.push(detailRow('جزاء' + (p.note ? ' — ' + p.note : ''), U.fmt(p.amount) + ' ر.س', p.date));
-      });
-      (due.bonuses || []).forEach(function (b) {
-        details.push(detailRow('مكافأة' + (b.note ? ' — ' + b.note : ''), '+' + U.fmt(b.amount) + ' ر.س', b.date));
-      });
+      (due.penalties || []).forEach(function (p) { details.push(detailRow('جزاء' + (p.note ? ' — ' + p.note : ''), U.fmt(p.amount) + ' ر.س', p.date)); });
+      (due.bonuses || []).forEach(function (b) { details.push(detailRow('مكافأة' + (b.note ? ' — ' + b.note : ''), '+' + U.fmt(b.amount) + ' ر.س', b.date)); });
 
       if (details.length) {
-        html += '<div class="emp-details">' +
-          '<div class="ed-title">تفاصيل العمليات</div>' +
-          '<div class="ed-grid">' + details.join('') + '</div>' +
-        '</div>';
+        html += '<div class="emp-details"><div class="ed-title">تفاصيل العمليات</div><div class="ed-grid">' + details.join('') + '</div></div>';
       }
 
-      html += '</div>'; /* emp-block */
+      html += '</div>';
     });
 
     if (!count) {
       html += '<div style="text-align:center;padding:60px;color:#888;font-size:14px">لا يوجد موظفون مسجّلون لهذا الشهر</div>';
     }
 
-    /* Footer */
-    html += '<div class="print-footer">' +
-      '<div>مشويات الرافدين — نظام الرواتب والموارد البشرية</div>' +
-      '<div>تم إنشاء هذا الكشف بتاريخ ' + dateStr + '</div>' +
-    '</div>';
+    html += '<div class="print-footer"><div>مشويات الرافدين — نظام الرواتب والموارد البشرية</div><div>تم إنشاء هذا الكشف بتاريخ ' + dateStr + '</div></div>';
 
     html += '</body></html>';
     return html;
@@ -568,21 +597,18 @@
   function infoCell(label, value) {
     return '<div class="ic-cell"><span class="ic-lbl">' + U.esc(label) + '</span><span class="ic-val">' + U.esc(value) + '</span></div>';
   }
-
   function row(label, amount, cls, prefix) {
     var p = prefix || '';
     return '<tr><td>' + U.esc(label) + '</td><td class="end ' + (cls || '') + '">' + p + U.fmt(amount) + ' ر.س</td></tr>';
   }
-
   function detailRow(label, amount, sub) {
-    return '<div class="ed-item">' +
-      '<div class="ed-lbl">' + U.esc(label) + '</div>' +
-      '<div class="ed-amt">' + U.esc(amount) + '</div>' +
-      '<div class="ed-sub">' + U.esc(sub || '') + '</div>' +
-    '</div>';
+    return '<div class="ed-item"><div class="ed-lbl">' + U.esc(label) + '</div><div class="ed-amt">' + U.esc(amount) + '</div><div class="ed-sub">' + U.esc(sub || '') + '</div></div>';
   }
 
-  function printCss() {
+  /* ============================================================
+   * PRINT CSS — shared base + table-specific + cards-specific
+   * ============================================================ */
+  function basePrintCss() {
     return (
       '*{box-sizing:border-box;margin:0;padding:0}' +
       'body{font-family:"Segoe UI",Tahoma,sans-serif;background:#f5f5f0;color:#191611;font-size:12px;line-height:1.7;padding:20px}' +
@@ -594,6 +620,33 @@
       '.ph-meta{text-align:left;font-size:11px;color:#575146}' +
       '.ph-meta b{display:block;font-size:17px;font-weight:700;color:#191611;margin:2px 0}' +
       '.ph-meta small{display:block;font-size:10px;color:#8b8373}' +
+      '.print-footer{margin-top:16px;padding-top:12px;border-top:1px solid #e6e0d3;display:flex;justify-content:space-between;font-size:10px;color:#8b8373}' +
+      '@media print{body{padding:0;background:#fff}@page{margin:14mm;size:A4}}'
+    );
+  }
+
+  function printTableCss() {
+    return basePrintCss() +
+      '@page{size:A4 landscape;margin:10mm}' +
+      '.print-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d8d4cc;border-radius:10px;overflow:hidden;box-shadow:none}' +
+      '.print-table thead th{background:#f6f2ea;border-bottom:1px solid #d8d4cc;padding:8px 7px;text-align:start;font-size:9px;font-weight:700;color:#575146;white-space:nowrap}' +
+      '.print-table thead th.end{text-align:end}' +
+      '.print-table tbody td{padding:7px;border-bottom:1px solid #ede8dd;font-size:10px;color:#191611;white-space:nowrap}' +
+      '.print-table tbody tr:nth-child(even) td{background:#fbfaf8}' +
+      '.print-table tbody tr:last-child td{border-bottom:0}' +
+      '.print-table td.end{text-align:end;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}' +
+      '.print-table td.name{font-weight:600;min-width:130px}' +
+      '.print-table td.paid{color:#1e6b4d}' +
+      '.print-table td.due{color:#a8452b}' +
+      '.print-table tfoot td{padding:8px 7px;background:#f6f2ea;font-weight:700;color:#191611;border-top:2px solid #d8d4cc;font-size:10px;white-space:nowrap}' +
+      '.print-table tfoot td.end{text-align:end;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}' +
+      '.print-table tfoot td.paid{color:#1e6b4d}' +
+      '.print-table tfoot td.due{color:#a8452b}';
+  }
+
+  function printCardsCss() {
+    return basePrintCss() +
+      '@page{size:A4;margin:14mm}' +
       '.print-totals{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:16px}' +
       '.pt-box{background:#fff;border:1px solid #e6e0d3;border-radius:10px;padding:9px 11px;text-align:center}' +
       '.pt-box span{display:block;font-size:9px;color:#8b8373;font-weight:600;margin-bottom:2px}' +
@@ -601,14 +654,13 @@
       '.pt-box.paid b{color:#1e6b4d}' +
       '.pt-box.due b{color:#a8452b}' +
       '.emp-block{background:#fff;border:1px solid #e6e0d3;border-radius:14px;padding:16px 18px;margin-bottom:12px;page-break-inside:avoid;break-inside:avoid}' +
-      '.emp-block.last{margin-bottom:0}' +
       '.emp-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #e6e0d3;margin-bottom:10px}' +
-      '.emp-name{display:flex;align-items:center;gap:10px}' +
+      '.emp-name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
       '.emp-num{width:24px;height:24px;border-radius:50%;background:#f5e7e7;color:#7c1f2c;display:grid;place-items:center;font-size:11px;font-weight:700}' +
       '.emp-name b{font-size:14px;font-weight:700}' +
       '.emp-job{font-size:11px;color:#575146;background:#f6f2ea;padding:2px 7px;border-radius:5px}' +
       '.emp-org{font-size:10px;color:#7c1f2c;background:#f5e7e7;border:1px solid #e5c9ca;padding:1px 6px;border-radius:5px}' +
-      '.emp-status{padding:5px 11px;border-radius:20px;font-size:11px;font-weight:700}' +
+      '.emp-status{padding:5px 11px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}' +
       '.emp-status.paid{background:#e6f0e9;color:#1e6b4d;border:1px solid #bcd9c9}' +
       '.emp-status.due{background:#f8e9e2;color:#a8452b;border:1px solid #e9cabb}' +
       '.emp-info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 14px;padding-bottom:10px;border-bottom:1px dashed #e6e0d3;margin-bottom:12px}' +
@@ -629,16 +681,7 @@
       '.ed-lbl{font-weight:600;color:#575146}' +
       '.ed-amt{font-weight:700;color:#191611;font-variant-numeric:tabular-nums;direction:ltr}' +
       '.ed-sub{grid-column:1/-1;font-size:9px;color:#8b8373}' +
-      '.print-footer{margin-top:16px;padding-top:12px;border-top:1px solid #e6e0d3;display:flex;justify-content:space-between;font-size:10px;color:#8b8373}' +
-      '@media print{' +
-        'body{padding:0;background:#fff}' +
-        '.print-header,.print-totals,.emp-block{border-color:#d8d4cc}' +
-        '.emp-block{page-break-inside:avoid;break-inside:avoid;box-shadow:none}' +
-        '@page{margin:14mm;size:A4}' +
-      '}' +
-      '@media print and (max-width:1000px){.emp-info{grid-template-columns:repeat(2,1fr)}}' +
-      '@page{size:A4;margin:14mm}'
-    );
+      '@media print and (max-width:1000px){.emp-info{grid-template-columns:repeat(2,1fr)}}';
   }
 
   global.Reports = { render: render };
