@@ -111,6 +111,9 @@
     } else if (route.name === 'reports') {
       tt = 'التقارير';
       ss = 'كشوف الرواتب، الملخصات والتصدير';
+    } else if (route.name === 'quickprint') {
+      tt = 'طباعة سريعة';
+      ss = 'كشف مختصر بأسعار الرواتب — للطباعة الورقية';
     } else if (route.name === 'employee') {
       tt = 'ملف الموظف';
       var emp = db.employees.filter(function (e) { return e.id === route.id; })[0];
@@ -122,7 +125,7 @@
     document.title = tt + ' — مشويات الرافدين';
 
     var picker = U.$('periodPicker');
-    if (picker) picker.classList.toggle('hidden', !(route.name === 'overview' || route.name === 'roster' || route.name === 'attendance'));
+    if (picker) picker.classList.toggle('hidden', !(route.name === 'overview' || route.name === 'roster' || route.name === 'attendance' || route.name === 'quickprint'));
     var lbl = U.$('periodLabel');
     if (lbl) lbl.textContent = period;
   }
@@ -433,7 +436,7 @@
     if (parts[0] === 'employee') {
       return { name: 'employee', id: decodeURIComponent(parts[1] || ''), tab: parts[2] || 'overview', key: 'employee/' + (parts[1] || '') + '/' + (parts[2] || 'overview') };
     }
-    var allowed = { overview: 1, roster: 1, org: 1, attendance: 1, documents: 1, reports: 1 };
+    var allowed = { overview: 1, roster: 1, org: 1, attendance: 1, documents: 1, reports: 1, quickprint: 1 };
     if (allowed[parts[0]]) return { name: parts[0], key: parts[0] };
     return { name: 'overview', key: 'overview' };
   }
@@ -455,6 +458,7 @@
     else if (route.name === 'attendance' && global.Attendance) global.Attendance.render(view, ctx);
     else if (route.name === 'documents' && global.Documents) global.Documents.render(view, ctx);
     else if (route.name === 'reports' && global.Reports) global.Reports.render(view, ctx);
+    else if (route.name === 'quickprint' && global.QuickPrint) global.QuickPrint.render(view, ctx);
     else if (route.name === 'employee' && global.Profile) global.Profile.render(view, ctx, route);
     else view.innerHTML = UI.emptyState('sparkles', 'الصفحة غير موجودة', 'جرّب العودة إلى النظرة العامة.');
 
