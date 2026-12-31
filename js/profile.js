@@ -70,6 +70,7 @@
       (active
         ? '<button class="btn ghost danger" type="button" data-act="stop" data-mutate>' + UI.icon('user-x', 15) + ' إيقاف عن العمل</button>'
         : '<button class="btn primary" type="button" data-act="resume" data-mutate>' + UI.icon('refresh', 15) + ' إعادة للعمل</button>') +
+      '<button class="btn ghost danger" type="button" data-act="delete" data-mutate>' + UI.icon('trash', 15) + ' حذف الموظف</button>' +
       '<button class="btn ghost" type="button" data-act="back">' + UI.icon('arrow-right', 15) + ' الفريق</button>';
 
     var stopBanner = '';
@@ -659,6 +660,32 @@
       if (act === 'photo') { if (global.App.canMutate()) global.Forms.openPhoto(emp.id); return; }
       if (act === 'stop') { if (global.App.canMutate()) global.Forms.openStop(emp.id); return; }
       if (act === 'resume') { if (global.App.canMutate()) global.Forms.openResume(emp.id); return; }
+            if (act === 'delete') {
+        if (!global.App.canMutate()) return;
+        var t = D.empTotals(emp);
+        UI.confirmAction({
+          title: 'حذف الموظف',
+          headline: 'حذف "' + U.esc(emp.name) + '" نهائياً؟',
+          details:
+            '<div>الأشهر المسجّلة: <b>' + (emp.dues || []).length + '</b></div>' +
+            '<div>المستندات: <b>' + (emp.documents || []).length + '</b></div>' +
+            '<div>إجمالي المستحقات: <b>' + U.fmt(t.totalDues) + ' ر.س</b></div>' +
+            '<div>المتبقي: <b>' + U.fmt(t.remaining) + ' ر.س</b></div>',
+          warning: 'سيُحذف الموظف وكل سجلاته (رواتب، سلف، دفعات، بصمات، وجبات، مستندات، ملاحظات) نهائياً ولا يمكن التراجع.',
+          seconds: 5,
+          confirmLabel: 'حذف نهائي',
+          onConfirm: function () {
+            return U.withSaveFeedback('تم حذف الموظف', async function () {
+              var db = S.getDB();
+              db.employees = db.employees.filter(function (x) { return x.id !== emp.id; });
+              await S.persist();
+              UI.closeModal();
+              App.go('#/roster');
+            });
+          }
+        });
+        return;
+      }
       if (act === 'back') { App.go('#/roster'); return; }
       if (act === 'goto-payroll') { App.go('#/employee/' + encodeURIComponent(emp.id) + '/payroll'); return; }
 
